@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>$WIFI_NAME</title>
+    <style type="text/css">
+@@ASSETS@@
+@@STYLE@@
+    </style>
+  </head>
+  <body class="$STATE$MORE">
+    <form action="/login" method="post">
+      <div class="level$SCENE">
+        <i class="stars1"></i>
+        <i class="stars2"></i>
+        <i class="moon"></i>
+        <i class="clouds far"></i>
+        <i class="clouds"></i>
+        <i class="hills"></i>
+        <i class="drifts"></i>
+        <i class="snow"></i>
+        <i class="firework f1"></i>
+        <i class="firework f2"></i>
+        <i class="firework f3"></i>
+        <div class="hud"><h1>$WIFI_NAME</h1></div>
+        <div class="stage">
+          $BLOCKS
+          <i class="tower"></i>
+          <i class="robot"></i>
+          <i class="hack"></i>
+          <i class="bits"></i>
+          <i class="idle"></i>
+          <i class="burst"></i>
+        </div>
+        <canvas id="square"></canvas>
+      </div>
+      <div class="under">
+        <p id="text" data-wait="$WAIT">$T</p>
+        $QR
+      </div>
+      <noscript><div class="nojs">$BUTTON</div></noscript>
+    </form>
+    $DEVBAR
+    <script type="text/javascript">
+      var code = document.getElementById("code"),
+        state = document.body.className.split(" ")[0],
+        text = document.getElementById("text").firstChild,
+        hint = text.nodeValue;
+      var last = 0;
+
+      function show() {
+        code.parentNode.scrollLeft = 0;
+        code.parentNode.parentNode.scrollLeft = 0;
+        var n = code.value.length;
+        document.body.style.setProperty("--n", n);
+        document.body.className = n
+          ? state + (n % 2 ? " odd" : " even") + (last > n ? " back" : "")
+          : state;
+        last = n;
+      }
+
+      var naps = [];
+
+      function oneOf(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      // Make long messages smaller, so they don't cover the blocks.
+      function fit() {
+        var box = document.getElementById("text"),
+          size = 24;
+        box.style.fontSize = "";
+        while (box.offsetHeight > 66) {
+          size -= 1;
+          if (12 > size) {
+            return;
+          }
+          box.style.fontSize = size + "px";
+        }
+      }
+
+      new MutationObserver(fit).observe(text, { characterData: true });
+      window.addEventListener("resize", fit);
+      fit();
+      if (document.fonts) {
+        document.fonts.ready.then(fit);
+      }
+
+      function el(from, name) {
+        return from.querySelector(name);
+      }
+
+      function put(from, name) {
+        if (el(from, name)) {
+          el(document, name).innerHTML = el(from, name).innerHTML;
+        }
+      }
+
+      // Type like a terminal while the code is being checked.
+      var typing;
+
+      function type(words) {
+        var at = 0;
+        clearInterval(typing);
+        text.nodeValue = "> ";
+        typing = setInterval(function () {
+          at += 1;
+          text.nodeValue = words.slice(0, at + 2);
+          if (at + 2 >= words.length) {
+            clearInterval(typing);
+          }
+        }, 28);
+      }
+
+      function rise(digits) {
+        // The code floats up from the robot.
+        var box = el(document, ".bits");
+        box.textContent = "";
+        digits.split("").forEach(function (digit, i) {
+          var b = document.createElement("b");
+          b.textContent = digit;
+          b.style.animationDelay = 0.3 + i * 0.24 + "s";
+          box.appendChild(b);
+        });
+      }
+
+      function granted() {
+        clearInterval(typing);
+        document.body.className += " granted";
+        text.nodeValue = text.nodeValue + String.fromCharCode(10) + "> ACCESS GRANTED";
+      }
+
+      // Check the code in the background, so the animation does not freeze.
+      function check() {
+        var ask = new XMLHttpRequest(),
+          began = new Date().getTime();
+        function later(what) {
+          setTimeout(what, Math.max(0, 1600 - (new Date().getTime() - began)));
+        }
+        ask.onload = function () {
+          later(result);
+        };
+        ask.onerror = ask.ontimeout = function () {
+          later(again);
+        };
+        function result() {
+          clearInterval(typing);
+          var page = new DOMParser().parseFromString(ask.responseText, "text/html");
+          if (ask.status !== 200) {
+            again();
+            return;
+          }
+          if (!el(page, ".level")) {
+            again();
+            return;
+          }
+          // Load the page again, so the phone notices it is online.
+          if (page.body.className === "connected") {
+            granted();
+            setTimeout(go, 600);
+            return;
+          }
+          document.body.className = page.body.className;
+          state = document.body.className.split(" ")[0];
+          el(document, ".level").className = el(page, ".level").className;
+          put(page, ".hud");
+          put(page, ".dev");
+          hint = text.nodeValue = el(page, "#text").firstChild.nodeValue;
+          if (ended(page.body.className)) {
+            return;
+          }
+          if (state === "wrong") {
+            retry();
+            return;
+          }
+          put(page, ".stage");
+          code = null;
+          countdown(Number(el(page, "#text").getAttribute("data-wait")));
+          rest();
+        }
+        ask.open("GET", "/login?code=" + code.value);
+        ask.timeout = 15000;
+        ask.send();
+      }
+
+      function retry() {
+        code.readOnly = false;
+        code.value = "";
+        text.nodeValue = hint;
+        show();
+        rest();
+      }
+
+      function again() {
+        clearInterval(typing);
+        hint = again.once
+          ? "Still no answer. Move closer to the Wi-Fi and try again."
+          : "No answer from the Wi-Fi. Move closer and try again.";
+        again.once = true;
+        retry();
+      }
+
+      function go() {
+        location.href = "/login?code=" + code.value;
+      }
+
+      if (code) {
+        code.form.onsubmit = function () {
+          if (code.value.length === 6) {
+            go();
+          } else {
+            text.nodeValue = "The code has 6 numbers.";
+          }
+          return false;
+        };
+        code.oninput = function () {
+          clearTimeout(old);
+          old = 0;
+          code.value = code.value.replace(/[^0-9]/g, "");
+          text.nodeValue = hint;
+          show();
+          rest();
+          if (code.value.length === 6) {
+            stop();
+            code.readOnly = true;
+            code.blur();
+            code.parentNode.scrollLeft = 0;
+            document.body.className += " checking";
+            type("> CHECKING CODE...");
+            rise(code.value);
+            setTimeout(check, 300);
+          }
+        };
+        window.onpageshow = function () {
+          if (showing) {
+            return;
+          }
+          if (old) {
+            return;
+          }
+          if (code) {
+            retry();
+          }
+        };
+      }
+
+      // Show a QR, and check every 2 seconds if the guest was let in.
+      var showing = false,
+        old = 0,
+        qrAsk,
+        qrNew,
+        button = document.getElementById("qr");
+
+      function get(what, then) {
+        var ask = new XMLHttpRequest();
+        ask.onloadend = function () {
+          then(ask.status === 200 ? ask.responseText : "");
+        };
+        ask.open("GET", "/login?" + what);
+        ask.timeout = 6000;
+        ask.send();
+      }
+
+      // Nobody answered for a minute, so tell the guest what to do next.
+      var number, since, waited;
+
+      function ask() {
+        text.nodeValue =
+          new Date().getTime() - since > 59000
+            ? waited + " Find $HOST_NAME and show $HOST_HIM " + number + ", or ask for a code."
+            : "Show this to $HOST_NAME, or tell $HOST_HIM your number: " + number + ".";
+      }
+
+      function newQr() {
+        get("knock", function (words) {
+          if (!showing) {
+            return;
+          }
+          if (!words) {
+            closeQr();
+            text.nodeValue = "The QR only works on $WIFI_NAME.";
+            return;
+          }
+          words = words.split("|");
+          qrDraw(document.getElementById("square"), words[0], 10);
+          document.body.className = state + " showing";
+          number = words[1];
+          ask();
+        });
+      }
+
+      function openQr() {
+        clearTimeout(old);
+        old = 0;
+        showing = true;
+        since = new Date().getTime();
+        waited = oneOf(["No answer yet.", "Still waiting."]);
+        number = "";
+        stop();
+        mood("");
+        if (code) {
+          code.blur();
+          code.value = "";
+          document.body.style.setProperty("--n", 0);
+          last = 0;
+        }
+        text.nodeValue = "Making your QR...";
+        button.setAttribute("aria-label", "Use a code");
+        if (window.qrDraw) {
+          newQr();
+        } else {
+          var file = document.createElement("script");
+          file.src = "/qr.js";
+          file.onload = newQr;
+          file.onerror = function () {
+            closeQr();
+            text.nodeValue = "The QR did not load. Use a code.";
+          };
+          document.body.appendChild(file);
+        }
+        qrNew = setInterval(newQr, 240000);
+        qrAsk = setInterval(function () {
+          if (number) {
+            ask();
+          }
+          get("waiting", function (word) {
+            if (showing) {
+              if (word === "in") {
+                letIn();
+              }
+              if (word === "no") {
+                location.href = "/login";
+              }
+            }
+          });
+        }, 2000);
+      }
+
+      // The code is old or used by someone else, so say that and then open the QR.
+      function ended(kind) {
+        // Say something different the second time.
+        var words = / expired/.test(kind)
+          ? [
+              oneOf([
+                "This code has expired. Here's a QR instead.",
+                "That code has expired. Here comes a QR.",
+              ]),
+              "This code won't work anymore. $HOST_NAME can let you in.",
+              "That one has expired too. $HOST_NAME can let you in.",
+            ]
+          : / taken/.test(kind)
+            ? [
+                "This code is in use on another device. Here's a QR instead.",
+                "It's in use on another device. $HOST_NAME can give you your own.",
+              ]
+            : "";
+        if (words) {
+          words = words[code.value === ended.last ? 1 : ended.old ? 2 : 0] || words[0];
+          ended.last = code.value;
+          ended.old = / expired/.test(kind);
+        }
+        if (words) {
+          hint = "Enter a different code, or tap the QR and show it to $HOST_NAME.";
+          retry();
+          text.nodeValue = words;
+          old = setTimeout(openQr, 2500);
+        }
+        return words;
+      }
+
+      function closeQr() {
+        showing = false;
+        clearInterval(qrAsk);
+        clearInterval(qrNew);
+        get("leave", function () {});
+        button.setAttribute("aria-label", "Use a QR");
+        document.body.className = state;
+        if (code) {
+          retry();
+        } else {
+          text.nodeValue = hint;
+          if (end) {
+            mood("charge");
+            tick();
+          }
+        }
+      }
+
+      function letIn() {
+        // Let him hack the tower first, then show Connected.
+        showing = false;
+        clearInterval(qrAsk);
+        clearInterval(qrNew);
+        clearInterval(timer);
+        state = "enter";
+        button.style.display = "none";
+        document.body.style.setProperty("--n", 6);
+        document.body.className = "enter even checking let";
+        type("> LETTING YOU IN...");
+        setTimeout(granted, 1300);
+        setTimeout(function () {
+          location.href = "/login?in";
+        }, 1900);
+      }
+
+      ended(document.body.className);
+      if (button) {
+        button.onclick = function () {
+          if (showing) {
+            closeQr();
+          } else {
+            openQr();
+          }
+        };
+      }
+
+      // The page never scrolls, but you can still zoom.
+      document.documentElement.className = "still";
+      document.addEventListener(
+        "touchmove",
+        function (e) {
+          if (e.touches.length > 1) {
+            return;
+          }
+          if (e.target.closest(".dev")) {
+            return;
+          }
+          e.preventDefault();
+        },
+        { passive: false },
+      );
+
+      // The iPhone keyboard pushes the page up, so move it back down.
+      function pin() {
+        var view = window.visualViewport,
+          page = document.forms[0];
+        if (document.activeElement !== code) {
+          page.style.top = "";
+          return;
+        }
+        // The guest zoomed in, so leave the page alone.
+        if (view) {
+          if (view.scale > 1.05) {
+            return;
+          }
+        }
+        window.scrollTo(0, 0);
+        page.style.top = Math.max(0, Math.round(view ? view.pageTop : window.pageYOffset)) + "px";
+      }
+
+      function pins() {
+        [0, 50, 100, 200, 300, 450, 600, 900].forEach(function (ms) {
+          setTimeout(pin, ms);
+        });
+      }
+
+      if (code) {
+        code.addEventListener("focus", pins);
+        code.addEventListener("blur", pins);
+      }
+
+      window.addEventListener("scroll", pin);
+      if (window.visualViewport) {
+        visualViewport.addEventListener("resize", pin);
+        visualViewport.addEventListener("scroll", pin);
+      }
+
+      pins();
+      var end,
+        timer,
+        full = $LOCKOUT;
+
+      function tick() {
+        var s = Math.ceil((end - new Date().getTime()) / 1000);
+        if (!(s > 0)) {
+          if (showing) {
+            return;
+          }
+          clearInterval(timer);
+          location.href = "/login";
+          return;
+        }
+        document.body.style.setProperty(
+          "--level",
+          Math.max(0, Math.min(3, Math.floor(((full - s) / full) * 4))),
+        ); // How full the battery is.
+        if (!showing) {
+          text.nodeValue =
+            "Try again in " +
+            (s >= full
+              ? Math.round(full / 60) + " min"
+              : Math.floor(s / 60) + " min " + (s % 60) + " sec") +
+            ", or tap the QR.";
+        }
+      }
+
+      // Check if the guest can try again. The iPhone pop-up has no reload button.
+      var asking = false;
+      setInterval(function () {
+        if (state !== "blocked") {
+          return;
+        }
+        if (showing) {
+          return;
+        }
+        if (asking || document.hidden || /^.state=/.test(location.search)) {
+          return;
+        }
+        var ask = new XMLHttpRequest();
+        asking = true;
+        ask.onloadend = function () {
+          asking = false;
+          if (/^(enter|connected)$/.test(ask.responseText)) {
+            location.href = "/login";
+          }
+        };
+        ask.open("GET", "/login?peek");
+        ask.timeout = 5000;
+        ask.send();
+      }, 2000);
+
+      function countdown(wait) {
+        if (state === "blocked") {
+          if (wait > 0) {
+            end = new Date().getTime() + wait * 1000;
+            timer = setInterval(tick, 1000);
+            tick();
+          }
+        }
+      }
+
+      // When nobody types, the robot wonders why and then falls asleep.
+      var WORDS = {
+        enter: {
+          why: [
+            "Take your time. No code? $HOST_NAME can let you in.",
+            "No rush. The code is 6 numbers.",
+          ],
+          asleep: [
+            "He fell asleep. Type a number to wake him up.",
+            "Zzz... Type a number to wake him up.",
+            "He's dreaming of Wi-Fi. Type a number to wake him up.",
+          ],
+        },
+        connected: {
+          why: [
+            "Still here? Go enjoy the internet!",
+            "All done here. Have fun online!",
+            "You can close this page. He'll be fine.",
+          ],
+          asleep: [
+            "He fell asleep. His job here is done.",
+            "Nap time. He earned it.",
+            "He's asleep. You can close this page.",
+          ],
+        },
+      };
+
+      function stop() {
+        naps.forEach(function (n) {
+          clearTimeout(n);
+        });
+        naps = [];
+      }
+
+      function mood(name) {
+        document.body.className =
+          document.body.className.replace(/ (why|asleep|charge|calm|back)/g, "") +
+          (name ? " " + name : "");
+      }
+
+      function nap(name, seconds) {
+        return setTimeout(function () {
+          mood(end ? "charge" : name);
+          if (WORDS[state]) {
+            if (!/ code is /.test(hint)) {
+              text.nodeValue = oneOf(WORDS[state][name]);
+            }
+          }
+        }, seconds * 1000);
+      }
+
+      function rest() {
+        stop();
+        if (/ denied/.test(document.body.className)) {
+          deny();
+          return;
+        }
+        naps = [nap("why", 20), nap("asleep", 40)];
+      }
+
+      function wake() {
+        // A code is being checked, so he stays awake.
+        if (naps.length === 0) {
+          return;
+        }
+        if (end) {
+          return;
+        }
+        if (/ (why|asleep)/.test(document.body.className)) {
+          mood("calm");
+          text.nodeValue = hint;
+        }
+        rest();
+      }
+
+      document.addEventListener("touchstart", wake);
+      document.addEventListener("mousedown", wake);
+      document.addEventListener("keydown", wake);
+
+      // This device is blocked, so show the terminal and the angry robot.
+      function deny() {
+        var box = el(document, ".term"),
+          said = "",
+          at = 0;
+        var line = String.fromCharCode(10),
+          lines = [
+            "> UNKNOWN DEVICE DETECTED",
+            "> CHECKING PERMISSION...",
+            "> PERMISSION: NONE",
+            "> ACCESS DENIED",
+          ].join(line);
+        if (deny.done) {
+          return;
+        }
+        deny.done = true;
+        if (button) {
+          button.parentNode.removeChild(button);
+          button = null;
+        }
+        function step(name) {
+          document.body.className = "blocked denied" + (name ? " play " + name : "");
+        }
+        function type() {
+          at += 1;
+          said = lines.slice(0, at);
+          box.textContent = said;
+          if (at === lines.length) {
+            setTimeout(wildNow, 250);
+            return;
+          }
+          setTimeout(type, lines.charAt(at - 1) === line ? 350 : 32);
+        }
+        function wildNow() {
+          step("loose");
+          setTimeout(function () {
+            box.textContent = "> DISCONNECT NOW";
+            step("close");
+          }, 3000);
+          setTimeout(function () {
+            step("");
+          }, 5000);
+        }
+        box.textContent = "";
+        step("typing");
+        setTimeout(type, 300);
+      }
+
+      rest();
+      countdown(Number(document.getElementById("text").getAttribute("data-wait")));
+      // He was already charging when the page opened.
+      if (end) {
+        mood("charge");
+      }
+    </script>
+  </body>
+</html>

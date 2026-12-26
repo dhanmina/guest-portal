@@ -1,0 +1,1331 @@
+/* Each pixel of the art is 3 pixels on the screen. --n is how many digits are typed. */
+body {
+  --n: 0;
+  --step: 54px;
+  margin: 0;
+  min-height: 100vh;
+  font:
+    24px/1.1 Terminal,
+    monospace;
+  color: #14213d;
+  background-color: #9a5b34;
+  background-size: 48px 48px;
+  background-position: 50% 360px;
+  image-rendering: pixelated;
+  -webkit-text-size-adjust: 100%;
+}
+i {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+}
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y pinch-zoom;
+}
+.still {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pinch-zoom;
+}
+.still body {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pinch-zoom;
+}
+.still form {
+  flex: none;
+}
+/* Only the preview menus can scroll. */
+.still .dev {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+/* An iPhone keyboard leaves about 340 pixels, so everything important fits in that. */
+.level {
+  position: relative;
+  height: 360px;
+  background-size: 768px 324px;
+  background-position: 50% 36px;
+  background-repeat: repeat-x;
+  background-color: #6cc6f2;
+}
+.level.dusk {
+  background-color: #e8805a;
+}
+.level.night {
+  background-color: #1a2547;
+}
+.stars1,
+.stars2,
+.clouds,
+.hills,
+.drifts {
+  top: 36px;
+  left: 0;
+  right: 0;
+  height: 324px;
+  background-size: 768px 324px;
+  background-repeat: repeat-x;
+  background-position: 50% 0;
+}
+.stars1,
+.stars2 {
+  display: none;
+  animation: twinkle 3.2s step-end infinite;
+}
+.stars2 {
+  animation-duration: 4.6s;
+  animation-delay: -1.7s;
+}
+.night .stars1,
+.night .stars2 {
+  display: block;
+}
+.clouds {
+  background-size: 768px 648px;
+  background-position: 0 0;
+  animation: drift 128s steps(256) infinite;
+}
+.far {
+  background-position: 0 -324px;
+  animation-duration: 256s;
+}
+@keyframes drift {
+  to {
+    background-position-x: 768px;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.15;
+  }
+  60% {
+    opacity: 0.55;
+  }
+}
+.moon {
+  display: none;
+  top: 180px;
+  left: calc(50% - 60px);
+  width: 36px;
+  height: 36px;
+  background-size: 36px 36px;
+}
+.night .moon {
+  display: block;
+}
+.snow {
+  display: none;
+  top: 41px;
+  left: 0;
+  right: 0;
+  height: 295px;
+  background-size: 192px 288px;
+  background-repeat: repeat;
+  animation: snow 14s steps(96) infinite;
+}
+.drifts {
+  display: none;
+}
+.xmas .drifts {
+  display: block;
+}
+.xmas .snow {
+  display: block;
+  opacity: 0.8;
+}
+.night .snow {
+  opacity: 0.45;
+}
+@keyframes snow {
+  to {
+    background-position-y: 288px;
+  }
+}
+.stage {
+  position: relative;
+  height: 336px;
+  max-width: 450px;
+  margin: 0 auto;
+  overflow: hidden;
+  overflow: clip;
+}
+.hud {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 0;
+  right: 0;
+  max-width: 414px;
+  margin: 0 auto;
+  padding: 0 15px;
+  display: flex;
+  justify-content: space-between;
+  font:
+    15px/1.4 Pixel,
+    monospace;
+  color: #ffffff;
+  text-shadow: 3px 3px #14213d;
+}
+.hud h1 {
+  font: inherit;
+}
+.hud h1:only-child {
+  margin: 0 auto;
+}
+.elsewhere .hud {
+  display: none;
+}
+h2 {
+  padding: 35px 12px 0 15px;
+  text-align: center;
+  font:
+    24px/1.4 Pixel,
+    monospace;
+  color: #ffffff;
+  text-shadow:
+    3px 0 #14213d,
+    -3px 0 #14213d,
+    0 3px #14213d,
+    0 -3px #14213d,
+    0 6px #14213d;
+}
+
+/* The six blocks are really one text box. */
+.blocks {
+  position: absolute;
+  top: 117px;
+  left: 50%;
+  width: calc(6 * var(--step));
+  height: 48px;
+  margin-left: calc(-3 * var(--step) + 3px);
+  overflow: hidden;
+  overflow: clip;
+  background-size: 54px 48px;
+}
+label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: calc(6 * var(--step) + 30px);
+  height: 48px;
+  margin: 0;
+  padding: 0 0 0 13px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  font:
+    24px/48px Pixel,
+    monospace;
+  letter-spacing: calc(var(--step) - 24px);
+  color: #14213d;
+  caret-color: #14213d;
+  background: none;
+}
+/* Safari does not scroll to a box it cannot see. */
+input:focus {
+  animation: appear-late 0.02s;
+}
+@keyframes appear-late {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.lit {
+  top: 0;
+  left: 0;
+  width: calc(var(--n) * var(--step));
+  height: 48px;
+  background-size: 54px 48px;
+  background-repeat: repeat-x;
+}
+
+.robot {
+  z-index: 2;
+  bottom: 0;
+  left: calc(12px + var(--n) * (100% - 168px) / 6);
+  width: 54px;
+  height: 93px;
+  background-size: 648px 93px;
+  transition: left 0.3s steps(5);
+  animation:
+    walk 0.5s step-end infinite,
+    var(--hat, none 0s);
+}
+.xmas {
+  --hat: flop 3.4s step-end infinite;
+}
+@keyframes flop {
+  0% {
+    background-position-y: 0;
+  }
+  40% {
+    background-position-y: -93px;
+  }
+  62% {
+    background-position-y: 0;
+  }
+  88% {
+    background-position-y: -93px;
+  }
+}
+.xmas .robot {
+  background-size: 648px 186px;
+}
+@keyframes walk {
+  50% {
+    background-position-x: -54px;
+  }
+}
+/* He looks right when you type, and left when you delete. */
+.enter.odd .robot,
+.enter.even .robot {
+  background-position-x: -540px;
+  animation:
+    side 0.5s step-end infinite,
+    var(--hat, none 0s);
+}
+@keyframes side {
+  0% {
+    background-position-x: -540px;
+  }
+  50% {
+    background-position-x: -594px;
+  }
+}
+.enter.odd.back .robot {
+  animation:
+    side 0.5s step-end infinite,
+    turn-odd 0.5s step-end,
+    var(--hat, none 0s);
+}
+.enter.even.back .robot {
+  animation:
+    side 0.5s step-end infinite,
+    turn-even 0.5s step-end,
+    var(--hat, none 0s);
+}
+@keyframes turn-odd {
+  0% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes turn-even {
+  0% {
+    transform: scaleX(-1);
+  }
+}
+.tower {
+  right: -12px;
+  bottom: 0;
+  width: 138px;
+  height: 186px;
+  background-size: 1518px 186px;
+  animation: ready 2s step-end infinite;
+}
+/* Blue is ready, yellow is checking, red is wrong, green is connected. */
+@keyframes ready {
+  50% {
+    background-position-x: -138px;
+  }
+}
+.wrong .tower {
+  background-position-x: -552px;
+  animation: alarm 1s step-end infinite;
+}
+@keyframes alarm {
+  50% {
+    background-position-x: -690px;
+  }
+}
+.wrong.odd .tower,
+.wrong.even .tower {
+  background-position-x: 0;
+  animation: ready 2s step-end infinite;
+}
+.checking.checking .tower {
+  background-position-x: -276px;
+  animation: check 0.5s step-end infinite;
+}
+@keyframes check {
+  50% {
+    background-position-x: -414px;
+  }
+}
+.checking.checking.granted .tower {
+  background-position-x: -966px;
+  animation: signal 0.5s step-end infinite;
+}
+.blocked .tower {
+  background-position-x: -828px;
+  animation: none;
+}
+.elsewhere .tower {
+  background-position-x: -1242px;
+  animation: other 1.6s step-end infinite;
+}
+@keyframes other {
+  50% {
+    background-position-x: -1380px;
+  }
+}
+/* While the code is checked, he hacks the tower. */
+.hack {
+  display: none;
+}
+.checking .hack {
+  display: block;
+  z-index: 3;
+  right: -12px;
+  bottom: 0;
+  width: 168px;
+  height: 186px;
+  background-size: 1344px 186px;
+  animation:
+    hack 1.04s steps(8) 0.3s infinite,
+    appear 0.3s step-end;
+}
+@keyframes hack {
+  to {
+    background-position-x: -1344px;
+  }
+}
+/* The code floats up from him, one digit at a time. */
+.bits {
+  display: none;
+}
+.checking .bits {
+  display: block;
+  z-index: 3;
+  right: -12px;
+  bottom: 0;
+  width: 168px;
+  height: 186px;
+  background-size: 5376px 186px;
+  background-position-x: 168px;
+}
+.let .bits {
+  animation: bits 4.16s steps(32) 0.3s infinite both;
+}
+@keyframes bits {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: -5376px;
+  }
+}
+.bits b {
+  position: absolute;
+  bottom: 84px;
+  left: 15px;
+  font:
+    18px/18px Pixel,
+    monospace;
+  color: #ffd23f;
+  text-shadow:
+    3px 0 #14213d,
+    -3px 0 #14213d,
+    0 3px #14213d,
+    0 -3px #14213d,
+    3px 3px #14213d,
+    -3px 3px #14213d,
+    3px -3px #14213d,
+    -3px -3px #14213d;
+  opacity: 0;
+  animation: rise 1.44s step-end infinite;
+}
+.bits b:nth-child(even) {
+  left: 39px;
+  color: #7df0c0;
+}
+@keyframes rise {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  9% {
+    transform: translateY(-9px);
+  }
+  18% {
+    transform: translateY(-18px);
+  }
+  27% {
+    transform: translateY(-27px);
+  }
+  36% {
+    transform: translateY(-36px);
+  }
+  45% {
+    transform: translateY(-45px);
+  }
+  54% {
+    opacity: 1;
+    transform: translateY(-54px);
+  }
+  63%,
+  100% {
+    opacity: 0;
+    transform: translateY(-54px);
+  }
+}
+@keyframes appear {
+  0% {
+    visibility: hidden;
+  }
+  100% {
+    visibility: visible;
+  }
+}
+.checking.checking.checking .robot {
+  background-position-x: -540px;
+  animation:
+    side 0.3s step-end,
+    var(--hat, none 0s);
+}
+/* After a try he stays beside the tower. */
+.wrong .robot,
+.blocked .robot,
+.elsewhere .robot {
+  left: calc(100% - 156px);
+}
+.wrong .robot {
+  background-position-x: var(--sad1, -108px);
+  animation:
+    jolt 0.4s step-end,
+    sad 0.5s step-end infinite,
+    var(--hat, none 0s);
+}
+/* The code was wrong, so the tower throws him off. */
+@keyframes jolt {
+  0% {
+    transform: translate(-9px, -6px);
+  }
+  30% {
+    transform: translate(-12px, 0);
+  }
+  55% {
+    transform: translate(-6px, 0);
+  }
+  80% {
+    transform: translate(-3px, 0);
+  }
+}
+@keyframes sad {
+  50% {
+    background-position-x: var(--sad2, -162px);
+  }
+}
+.mood1 {
+  --sad1: -270px;
+  --sad2: -324px;
+}
+.mood3 {
+  --sad1: -378px;
+  --sad2: -432px;
+}
+.wrong.odd .robot {
+  background-position-x: 0;
+  animation:
+    hop 0.3s step-end,
+    var(--hat, none 0s);
+}
+.wrong.even .robot {
+  background-position-x: 0;
+  animation:
+    hop-again 0.3s step-end,
+    var(--hat, none 0s);
+}
+@keyframes hop-again {
+  0% {
+    transform: translateY(-12px);
+  }
+  25% {
+    transform: translateY(-18px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+  75% {
+    transform: translateY(0);
+  }
+}
+.blocked .robot {
+  background-position-x: -216px;
+  animation:
+    flicker 2.4s step-end infinite,
+    var(--hat, none 0s);
+}
+@keyframes flicker {
+  60% {
+    background-position-x: -486px;
+  }
+  70% {
+    background-position-x: -216px;
+  }
+  80% {
+    background-position-x: -486px;
+  }
+}
+/* He jumps when the code is right. */
+.connected .robot {
+  left: calc(100% - 156px);
+  animation:
+    hop 0.5s step-end 0.3s 3,
+    walk 0.6s step-end infinite,
+    var(--hat, none 0s);
+}
+@keyframes hop {
+  0% {
+    transform: translateY(-12px);
+  }
+  25% {
+    transform: translateY(-18px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+  75% {
+    transform: translateY(0);
+  }
+}
+/* Confetti, and fireworks at New Year. */
+.burst,
+.firework {
+  display: none;
+}
+.connected .burst {
+  display: block;
+  z-index: 2;
+  bottom: 54px;
+  left: calc(100% - 219px);
+  width: 180px;
+  height: 144px;
+  background-size: 1260px 144px;
+  animation: burst 0.9s step-end 0.4s 2 both;
+}
+@keyframes burst {
+  0.0% {
+    background-position-x: -0px;
+    opacity: 1;
+  }
+  14.3% {
+    background-position-x: -180px;
+    opacity: 1;
+  }
+  28.6% {
+    background-position-x: -360px;
+    opacity: 1;
+  }
+  42.9% {
+    background-position-x: -540px;
+    opacity: 1;
+  }
+  57.1% {
+    background-position-x: -720px;
+    opacity: 1;
+  }
+  71.4% {
+    background-position-x: -900px;
+    opacity: 1;
+  }
+  85.7% {
+    background-position-x: -1080px;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.connected .newyear .firework {
+  display: block;
+  width: 96px;
+  height: 96px;
+  background-size: 672px 192px;
+  animation: firework 1.4s step-end infinite;
+}
+@keyframes firework {
+  0.0% {
+    background-position-x: -0px;
+    opacity: 1;
+  }
+  14.3% {
+    background-position-x: -96px;
+    opacity: 1;
+  }
+  28.6% {
+    background-position-x: -192px;
+    opacity: 1;
+  }
+  42.9% {
+    background-position-x: -288px;
+    opacity: 1;
+  }
+  57.1% {
+    background-position-x: -384px;
+    opacity: 1;
+  }
+  71.4% {
+    background-position-x: -480px;
+    opacity: 1;
+  }
+  85.7% {
+    background-position-x: -576px;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.f1 {
+  top: 162px;
+  left: calc(50% - 183px);
+}
+.f2 {
+  top: 177px;
+  left: calc(50% - 72px);
+  background-position-y: -96px;
+  animation-delay: 0.5s !important;
+}
+.f3 {
+  top: 156px;
+  left: calc(50% + 72px);
+  animation-delay: 0.9s !important;
+}
+.connected .tower {
+  background-position-x: -966px;
+  animation: signal 1s step-end infinite;
+}
+@keyframes signal {
+  50% {
+    background-position-x: -1104px;
+  }
+}
+/* He wonders after 20 seconds and sleeps after 40. While waiting, he charges. */
+.idle {
+  display: none;
+  z-index: 3;
+  bottom: 0;
+  left: calc(100% - 156px);
+  width: 72px;
+  height: 144px;
+  background-size: 1152px 144px;
+}
+.enter .idle {
+  left: calc(12px + var(--n) * (100% - 168px) / 6);
+}
+.why .idle,
+.asleep .idle,
+.charge .idle {
+  display: block;
+}
+.why.why .robot {
+  background-position-x: 0;
+  animation: var(--hat, none 0s);
+}
+.asleep.asleep .robot {
+  background-position-x: -216px;
+  animation: var(--hat, none 0s);
+}
+.why .idle {
+  animation: why 3.2s steps(4) infinite;
+}
+@keyframes why {
+  to {
+    background-position-x: -288px;
+  }
+}
+.asleep .idle {
+  background-position-x: -288px;
+  animation: asleep 4s steps(4) infinite;
+}
+@keyframes asleep {
+  to {
+    background-position-x: -576px;
+  }
+}
+.charge .idle {
+  background-position-x: calc(-576px - var(--level, 0) * 144px);
+  animation: charge 1.6s step-end infinite;
+}
+@keyframes charge {
+  50% {
+    background-position-x: calc(-648px - var(--level, 0) * 144px);
+  }
+}
+.wrong.calm .robot {
+  animation:
+    sad 0.5s step-end infinite,
+    var(--hat, none 0s);
+}
+
+form {
+  position: relative;
+}
+.under {
+  position: absolute;
+  z-index: 4;
+  top: 40px;
+  left: 50%;
+  box-sizing: border-box;
+  width: calc(100% - 36px);
+  max-width: 378px;
+  transform: translateX(-50%);
+}
+.blocked .under,
+.connected .under,
+.elsewhere .under {
+  top: 78px;
+}
+.under p {
+  box-sizing: border-box;
+  min-height: 65px;
+  padding: 6px 15px;
+  align-content: center;
+  background: #ffffff;
+  box-shadow:
+    0 -3px #14213d,
+    0 3px #14213d,
+    -3px 0 #14213d,
+    3px 0 #14213d;
+}
+.under .qr {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 45px;
+  height: 45px;
+  margin: -23px 0 0;
+  padding: 0 0 3px;
+  box-shadow:
+    0 -3px #14213d,
+    0 3px #14213d,
+    -3px 0 #14213d,
+    3px 0 #14213d,
+    inset 0 -4px #cf3f0c,
+    inset 0 3px #ff9468;
+}
+.under .qr:active {
+  padding: 3px 0 0;
+}
+.qr svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+  margin: 0 auto;
+  fill: #14213d;
+  fill-rule: evenodd;
+  shape-rendering: crispEdges;
+}
+.under p:not(:last-child) {
+  padding-right: 68px;
+}
+canvas {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  top: 120px;
+  left: 50%;
+  width: 205px;
+  height: 205px;
+  margin-left: -102px;
+  box-shadow:
+    0 -3px #14213d,
+    0 3px #14213d,
+    -3px 0 #14213d,
+    3px 0 #14213d;
+}
+.showing canvas {
+  display: block;
+}
+.showing .blocks,
+.let .blocks,
+.showing h2,
+.let h2 {
+  visibility: hidden;
+}
+.showing .under,
+.let .under {
+  top: 40px;
+}
+.showing.showing .robot {
+  left: 12px;
+}
+.showing .under .qr {
+  background: #ffffff;
+  box-shadow:
+    0 -3px #14213d,
+    0 3px #14213d,
+    -3px 0 #14213d,
+    3px 0 #14213d,
+    inset 0 -4px #c3cbd8;
+}
+.nojs {
+  max-width: 354px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+button {
+  display: block;
+  width: 100%;
+  height: 51px;
+  margin-top: 21px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  font:
+    18px/1 Pixel,
+    monospace;
+  color: #14213d;
+  background: #ff5a1f;
+  box-shadow:
+    0 -3px #14213d,
+    0 3px #14213d,
+    -3px 0 #14213d,
+    3px 0 #14213d,
+    inset 0 -6px #cf3f0c,
+    inset 0 3px #ff9468;
+}
+button:active {
+  padding: 3px 0 0;
+  box-shadow:
+    0 -3px #14213d,
+    0 3px #14213d,
+    -3px 0 #14213d,
+    3px 0 #14213d,
+    inset 0 6px #cf3f0c;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+.dev {
+  max-width: 378px;
+  margin: 30px auto 0;
+  padding: 15px 18px;
+  font-size: 20px;
+  color: #ffffff;
+  background: #14213d;
+}
+.dev a {
+  color: inherit;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  margin-bottom: 9px;
+}
+.pick span {
+  flex: none;
+  width: 84px;
+}
+select {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 0;
+  font:
+    20px/1 Terminal,
+    monospace;
+  color: #14213d;
+  background: #ffffff;
+}
+/* The message box looks like a terminal while checking. */
+.checking .under p {
+  padding: 5px 12px;
+  line-height: 27px;
+  white-space: pre-wrap;
+  align-content: start;
+  color: #7df0c0;
+  background: #14213d;
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px #14213d;
+}
+.checking .under p:after {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 20px;
+  margin: 0 0 -3px 3px;
+  background: currentColor;
+  animation: cursor 1s step-end infinite;
+}
+.checking .under .qr {
+  visibility: hidden;
+}
+/* A blocked device: he shakes, runs around, then his face fills the screen. */
+.term,
+.wild {
+  display: none;
+}
+.denied .robot,
+.denied .idle {
+  display: none !important;
+}
+.denied h2 {
+  font-size: 21px;
+  padding-top: 38px;
+}
+.play h2,
+.play .under,
+.play .hud {
+  visibility: hidden;
+}
+.wild {
+  z-index: 3;
+  bottom: 0;
+  left: calc(100% - 171px);
+  width: 84px;
+  height: 93px;
+  background-size: 252px 186px;
+}
+.xmas .wild {
+  background-position-y: -93px;
+}
+.denied .wild {
+  display: block;
+  background-position-x: -168px;
+  animation: glare 6s step-end infinite;
+}
+@keyframes glare {
+  0% {
+    transform: none;
+    background-position-x: -168px;
+  }
+  40% {
+    transform: translateX(3px);
+  }
+  41% {
+    transform: translateX(-3px);
+  }
+  42% {
+    transform: none;
+  }
+  70% {
+    transform: translate(-30px, -12px);
+    background-position-x: 0;
+  }
+  72% {
+    transform: translate(-60px, -18px);
+    background-position-x: -84px;
+  }
+  74% {
+    transform: translate(-84px, 0);
+    background-position-x: 0;
+  }
+  77% {
+    background-position-x: -84px;
+  }
+  80% {
+    transform: translate(-84px, 0);
+    background-position-x: 0;
+  }
+  83% {
+    transform: translate(-45px, -12px);
+    background-position-x: -84px;
+  }
+  86% {
+    transform: none;
+    background-position-x: -168px;
+  }
+}
+.play .term {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  top: 36px;
+  left: 50%;
+  box-sizing: border-box;
+  width: calc(100% - 36px);
+  max-width: 378px;
+  height: 150px;
+  margin: 0;
+  transform: translateX(-50%);
+  padding: 9px 12px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  font:
+    24px/27px Terminal,
+    monospace;
+  color: #7df0c0;
+  background: #14213d;
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px #14213d;
+}
+.term:after {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 20px;
+  margin: 0 0 -3px 3px;
+  background: currentColor;
+  animation: cursor 1s step-end infinite;
+}
+@keyframes cursor {
+  50% {
+    opacity: 0;
+  }
+}
+.typing .wild {
+  animation: shiver 0.2s step-end infinite;
+}
+@keyframes shiver {
+  0% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+.loose .term,
+.close .term {
+  color: #ffb3a0;
+  background: #5c1626;
+  transition:
+    background-color 0.5s,
+    color 0.5s;
+  animation: glitch 0.7s step-end infinite;
+}
+@keyframes glitch {
+  0% {
+    margin-left: 0;
+    text-shadow: none;
+  }
+  60% {
+    margin-left: -6px;
+    text-shadow:
+      3px 0 #ff3b3b,
+      -3px 0 #4db8ff;
+  }
+  72% {
+    margin-left: 5px;
+    text-shadow:
+      -3px 0 #ff3b3b,
+      3px 0 #4db8ff;
+  }
+  84% {
+    margin-left: 0;
+    text-shadow: none;
+  }
+}
+.loose .stage,
+.loose .hills,
+.loose .drifts {
+  animation: quake 0.24s step-end infinite;
+}
+@keyframes quake {
+  0% {
+    transform: translate(3px, 0);
+  }
+  25% {
+    transform: translate(-3px, 3px);
+  }
+  50% {
+    transform: translate(0, -3px);
+  }
+  75% {
+    transform: translate(-3px, 0);
+  }
+}
+.loose .wild {
+  animation:
+    rampage 3s linear both,
+    flail 0.2s step-end infinite;
+}
+@keyframes flail {
+  0% {
+    background-position-x: 0;
+  }
+  50% {
+    background-position-x: -84px;
+  }
+}
+@keyframes rampage {
+  0% {
+    left: calc(100% - 171px);
+    bottom: 0;
+  }
+  6% {
+    bottom: 60px;
+  }
+  14% {
+    left: 0;
+    bottom: 0;
+  }
+  22% {
+    left: 30%;
+    bottom: 150px;
+  }
+  32% {
+    left: calc(100% - 84px);
+    bottom: 70px;
+  }
+  38% {
+    left: 70%;
+    bottom: 0;
+  }
+  48% {
+    left: 8%;
+    bottom: 210px;
+  }
+  55% {
+    left: 0;
+    bottom: 20px;
+  }
+  66% {
+    left: calc(100% - 84px);
+    bottom: 190px;
+  }
+  74% {
+    left: 60%;
+    bottom: 0;
+  }
+  84% {
+    left: 10%;
+    bottom: 120px;
+  }
+  92% {
+    left: calc(50% - 42px);
+    bottom: 0;
+  }
+  100% {
+    left: calc(50% - 42px);
+    bottom: 60px;
+  }
+}
+.close .term {
+  height: 45px;
+}
+.close .wild {
+  left: calc(50% - 42px);
+  bottom: -96px;
+  transform-origin: 50% 53%;
+  background-position-x: -168px;
+  animation:
+    loom 0.35s steps(5) both,
+    stare 0.3s step-end 0.35s infinite;
+}
+@keyframes loom {
+  from {
+    transform: scale(1) translateY(-40px);
+  }
+  to {
+    transform: scale(6) translateY(-17px);
+  }
+}
+@keyframes stare {
+  0% {
+    margin-left: -3px;
+  }
+  50% {
+    margin-left: 3px;
+  }
+}
+.close .tower {
+  display: none;
+}
+@media (max-width: 345px) {
+  .under p {
+    font-size: 20px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  .blocks {
+    transform: scale(0.9);
+  }
+  .hud {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wild.wild.wild,
+  .stage.stage,
+  .hills.hills,
+  .drifts.drifts,
+  .term.term,
+  .term.term:after {
+    animation: none !important;
+    transition: none;
+  }
+  .play .wild.wild {
+    left: calc(100% - 171px);
+    bottom: 0;
+  }
+  .close .tower {
+    display: block;
+  }
+  .burst,
+  .firework,
+  .snow {
+    display: none !important;
+  }
+  i,
+  .connected .robot,
+  .robot,
+  .wrong .robot,
+  .blocked .robot {
+    animation: none;
+    transition: none;
+  }
+  .tower.tower,
+  .idle.idle {
+    animation: none !important;
+  }
+  .checking .hack,
+  .checking .bits {
+    display: none;
+  }
+  .checking .under p:after {
+    animation: none;
+  }
+}

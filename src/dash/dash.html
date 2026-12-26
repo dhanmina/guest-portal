@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home WiFi</title>
+    <script>
+      var theme = "";
+      try {
+        theme = localStorage.getItem("theme") || "";
+      } catch (e) {}
+      if (!theme) theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+    </script>
+    <style>
+@@ASSETS@@
+@@CSS@@
+    </style>
+  </head>
+  <body>
+    <header class="level" id="sky">
+      <h1>Home WiFi</h1>
+      <i class="stars1"></i>
+      <i class="stars2"></i>
+      <i class="moon"></i>
+      <i class="clouds far"></i>
+      <i class="clouds"></i>
+      <i class="hills"></i>
+      <i class="drifts"></i>
+      <div id="bot" aria-hidden="true">
+        <i class="robot"></i>
+        <i class="idle"></i>
+        <i class="burst"></i>
+      </div>
+    </header>
+    <form id="login" hidden>
+      <h2>Sign in</h2>
+      <label for="pw">Dashboard password</label>
+      <input id="pw" type="password" autocomplete="current-password" />
+      <button class="main">Sign in</button>
+    </form>
+    <div id="setup" hidden>
+      <h2>Set a password first</h2>
+      <p>Run this on your computer, then reload this page:</p>
+      <pre>ssh -t root@HOME@ guestctl password</pre>
+    </div>
+    <main id="main" hidden>
+      <nav id="tabs">
+        <button data-tab="home">Home</button>
+        <button data-tab="guests">Guests</button>
+        <button data-tab="devices">Devices</button>
+        <button id="theme" data-do="theme">
+          <svg class="to-dark" viewBox="0 0 11 11">
+            <path d="M4 0h3v1H6v1H5v4h1v1h1v1h3v1H9v1H8v1H3v-1H2V9H1V8H0V3h1V2h1V1h2z" />
+          </svg>
+          <svg class="to-light" viewBox="0 0 11 11">
+            <path
+              d="M5 0h1v2H5zM5 9h1v2H5zM0 5h2v1H0zM9 5h2v1H9zM1 1h1v1H1zM2 2h1v1H2zM9 1h1v1H9zM8 2h1v1H8zM1 9h1v1H1zM2 8h1v1H2zM9 9h1v1H9zM8 8h1v1H8zM4 3h3v1h1v3H7v1H4V7H3V4h1z"
+            />
+          </svg>
+        </button>
+      </nav>
+      <p id="demo" hidden>
+        Dev preview with made-up guests.
+        <button class="link" data-do="demo">Reset them</button>
+      </p>
+      <section id="waiting-box" hidden>
+        <div class="head"><h2 id="waiting-count"></h2></div>
+        <ul id="waiting"></ul>
+      </section>
+      <div id="tab-home">
+        <section id="home-off" hidden>
+          <div class="head"><h2>@WIFI@ is off</h2></div>
+          <p class="note">Turn it on in Guests, under Settings.</p>
+        </section>
+        <section>
+          <div class="head">
+            <h2>Daily code</h2>
+            <button class="link" data-do="copy">Copy</button>
+          </div>
+          <div class="digits" id="code"></div>
+          <p class="note" id="code-left"></p>
+          <p class="warn" id="paused" hidden>
+            Master and visit codes are paused until midnight, because there were too many wrong
+            codes.
+            <button class="link" data-do="unpause">Turn them back on</button>
+          </p>
+        </section>
+        <section>
+          <div class="head"><h2 id="air-count"></h2></div>
+          <ul id="air"></ul>
+          <p class="note" id="used"></p>
+        </section>
+      </div>
+      <div id="tab-guests" hidden>
+        <section id="guests-box">
+          <div class="head">
+            <h2 id="count">Guests</h2>
+            <div class="links">
+              <button class="link" data-do="all">Select all</button>
+              <button class="link" data-do="newvisit">New visit</button>
+            </div>
+          </div>
+          <div id="guests"></div>
+        </section>
+        <section id="past-box" hidden>
+          <div class="head">
+            <h2 id="past-count"></h2>
+            <button class="link" data-do="allpast">Select all</button>
+          </div>
+          <ul id="past"></ul>
+          <button class="link" data-do="more" id="more"></button>
+        </section>
+        <section id="locked-box" hidden>
+          <div class="head"><h2>Out of tries</h2></div>
+          <ul id="locked"></ul>
+        </section>
+        <section id="blocked-box" hidden>
+          <div class="head"><h2>Blocked</h2></div>
+          <ul id="blocked"></ul>
+        </section>
+        <section>
+          <div class="head"><h2>Settings</h2></div>
+          <ul class="set">
+            <li id="wifi">
+              <div class="who">
+                <b id="wifi-title"></b>
+                <small id="wifi-note"></small>
+                <small class="warn" id="wifi-failed" hidden></small>
+              </div>
+              <button data-do="wifi" id="wifi-do"></button>
+            </li>
+            <li>
+              <div class="who">
+                <b>Daily code</b>
+                <small>Changes every midnight</small>
+              </div>
+              <button data-do="newcode">New code</button>
+            </li>
+            <li>
+              <div class="who">
+                <b>Master code</b>
+                <small id="master"></small>
+              </div>
+              <div class="row">
+                <button data-do="show">Show</button>
+                <button data-do="master" id="set-master">Change</button>
+              </div>
+            </li>
+            <li id="speed">
+              <div class="who">
+                <b>Speed</b>
+                <small id="speed-now"></small>
+              </div>
+              <button data-do="speed">Change</button>
+            </li>
+          </ul>
+        </section>
+      </div>
+      <div id="tab-devices" hidden>
+        <p class="note busy" id="saving" hidden>
+          Saving. This can take a minute, and your Wi-Fi may drop for a moment.
+        </p>
+        <p class="warn" id="device-failed" hidden>
+          The last change did not work, so it was put back.
+        </p>
+        <div id="nets"></div>
+      </div>
+      <p class="end">
+        <button class="link" data-do="logout" id="logout">Sign out of the dashboard</button>
+      </p>
+    </main>
+    <div id="bar" hidden>
+      <div class="in">
+        <div class="head">
+          <div class="who">
+            <strong id="picked"></strong>
+            <small id="picked-more"></small>
+          </div>
+          <button class="link" data-do="none">Cancel</button>
+        </div>
+        <div class="row">
+          <button data-do="move" id="move"></button>
+          <button data-do="rename">Rename</button>
+          <button data-do="signout">Sign out</button>
+          <button data-do="forget">Remove</button>
+          <button class="bad" data-do="block">Block</button>
+        </div>
+      </div>
+    </div>
+    <dialog id="ask">
+      <form method="dialog">
+        <h2 id="ask-title"></h2>
+        <p id="ask-text"></p>
+        <div id="ask-group" hidden>
+          <label for="ask-to">Add to</label>
+          <span class="drop"><select id="ask-to"></select></span>
+        </div>
+        <label for="ask-input" id="ask-label"></label>
+        <input id="ask-input" autocomplete="off" />
+        <p class="warn" id="ask-warn" hidden></p>
+        <div id="ask-both" hidden>
+          <label for="ask-all" id="ask-all-label"></label>
+          <input id="ask-all" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        <div id="ask-more" hidden>
+          <div id="ask-when">
+            <label for="ask-time" id="ask-time-label">Time</label>
+            <span class="drop"><select id="ask-time"></select></span>
+          </div>
+          <div id="ask-other">
+            <label for="ask-days" id="ask-days-label">How many days</label>
+            <input
+              id="ask-days"
+              inputmode="numeric"
+              pattern="[0-9]{1,2}"
+              title="0 to 60"
+              maxlength="2"
+              required
+              autocomplete="off"
+            />
+          </div>
+          <label class="tick" id="ask-one-box">
+            <input type="checkbox" id="ask-one" />
+            One device at a time
+          </label>
+        </div>
+        <div class="row">
+          <button value="no" formnovalidate>Cancel</button>
+          <button class="main" value="yes" id="ask-yes"></button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <script>
+@@JS@@
+    </script>
+  </body>
+</html>

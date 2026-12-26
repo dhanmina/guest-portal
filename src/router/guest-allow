@@ -1,0 +1,6 @@
+#!/bin/sh
+# The old name of this command. It still works.
+case "$1" in
+  clear) exec /usr/bin/guestctl clear ;;
+  restore) exec /usr/bin/guestctl apply ;;
+esac

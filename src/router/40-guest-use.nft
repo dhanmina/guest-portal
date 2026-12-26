@@ -1,0 +1,8 @@
+# Counts how much data each guest uses. It runs last, so blocked traffic is not counted.
+set guest_use_down { type ipv4_addr; size 1024; flags dynamic; }
+set guest_use_up { type ipv4_addr; size 1024; flags dynamic; }
+chain guest_use {
+	type filter hook forward priority filter + 5; policy accept;
+	oifname "@GUEST_IF@" add @guest_use_down { ip daddr counter }
+	iifname "@GUEST_IF@" add @guest_use_up { ip saddr counter }
+}

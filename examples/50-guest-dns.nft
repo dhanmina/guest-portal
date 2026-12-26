@@ -1,0 +1,7 @@
+# Optional. Save this as /etc/nftables.d/50-guest-dns.nft on the router.
+# Guests who signed in will use AdGuard's family DNS.
+chain guest_dns {
+	type nat hook prerouting priority -109; policy accept;
+	iifname "br-guest" ether saddr @guest_ok meta nfproto ipv4 udp dport 53 dnat ip to 94.140.14.15
+	iifname "br-guest" ether saddr @guest_ok meta nfproto ipv4 tcp dport 53 dnat ip to 94.140.14.15
+}

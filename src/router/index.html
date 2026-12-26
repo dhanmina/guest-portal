@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Router</title>
+    <script>
+      location.replace(
+        location.hostname === "@DASH_NAME@"
+          ? "http://@DASH_NAME@:@DASH_PORT@/dashboard"
+          : "cgi-bin/luci/",
+      );
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; URL=cgi-bin/luci/" /></noscript>
+  </head>
+  <body>
+    <a href="cgi-bin/luci/">Router settings</a>
+  </body>
+</html>

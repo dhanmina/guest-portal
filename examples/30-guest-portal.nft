@@ -1,0 +1,13 @@
+# Save this as /etc/nftables.d/30-guest-portal.nft on the router.
+# It keeps guests offline until they sign in. guest_ok is the list of devices that may go online.
+# Change br-guest and 2080 if yours are different.
+set guest_ok { type ether_addr; }
+chain guest_portal_nat {
+	type nat hook prerouting priority -110; policy accept;
+	iifname "br-guest" ether saddr != @guest_ok tcp dport 80 redirect to :2080
+}
+chain guest_portal_fwd {
+	type filter hook forward priority -6; policy accept;
+	iifname "br-guest" ether saddr != @guest_ok meta l4proto tcp reject with tcp reset
+	iifname "br-guest" ether saddr != @guest_ok reject
+}

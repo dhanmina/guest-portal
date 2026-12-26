@@ -1,0 +1,1020 @@
+:root {
+  color-scheme: light;
+  --art: #14213d;
+  --go: #ff5a1f; /* These two colors are the same in dark mode. */
+  --ink: #14213d;
+  --soft: #4a5266;
+  --line: #d5dae3;
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --edge: #9aa3b5;
+  --press: #e6e9ef;
+  --link: #1d4fb8;
+  --bad: #a3161f;
+  --focus: #2f6fe0;
+  --picked: #e9effc;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef1f8;
+  --soft: #a9b4cc;
+  --line: #2b3857;
+  --bg: #0f1729;
+  --card: #18233d;
+  --edge: #5a6a8e;
+  --press: #243150;
+  --link: #93b7ff;
+  --bad: #ff948a;
+  --focus: #93b7ff;
+  --picked: #22315a;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+/* The page only scrolls up and down. */
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: pan-y pinch-zoom;
+}
+body {
+  margin: 0;
+  padding-bottom: 40px;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    17px/1.4 -apple-system,
+    system-ui,
+    Roboto,
+    sans-serif;
+}
+body.picking {
+  padding-bottom: 176px;
+}
+/* While you are ticking devices, show only that list. */
+.picking #demo,
+.picking #waiting-box,
+.picking .end,
+.picking #tab-guests > section {
+  display: none;
+}
+.picking.in-guests #guests-box,
+.picking.in-past #past-box {
+  display: block;
+}
+@media (max-width: 359px) {
+  body.picking {
+    padding-bottom: 228px;
+  }
+}
+header.level {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 132px;
+  overflow: hidden;
+  background-size: 768px 324px;
+  background-position: 50% -192px;
+  image-rendering: pixelated;
+}
+header h1 {
+  z-index: 1;
+  position: absolute;
+  top: 15px;
+  left: max(18px, calc(50% - 342px));
+  margin: 0;
+  font:
+    18px/1.4 Pixel,
+    monospace;
+  color: #ffffff;
+  text-shadow: 3px 3px var(--art);
+}
+.drifts {
+  display: none;
+}
+.xmas .drifts {
+  display: block;
+}
+.xmas h1 {
+  text-shadow:
+    3px 0 #14213d,
+    -3px 0 #14213d,
+    0 3px #14213d,
+    0 -3px #14213d,
+    0 6px #14213d;
+}
+.stars1,
+.stars2,
+.clouds,
+.hills,
+.drifts {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 132px;
+  background-size: 768px 324px;
+  background-position: 50% -192px;
+}
+.stars1,
+.stars2 {
+  display: none;
+  animation: twinkle 3.2s step-end infinite;
+}
+.stars2 {
+  animation-duration: 4.6s;
+  animation-delay: -1.7s;
+}
+.night .stars1,
+.night .stars2 {
+  display: block;
+}
+.clouds {
+  background-size: 768px 648px;
+  background-position: 0 -48px;
+  opacity: 0.6;
+  animation: drift 128s steps(256) infinite;
+}
+.far {
+  background-position: 0 -372px;
+  animation-duration: 256s;
+}
+@keyframes drift {
+  to {
+    background-position-x: 768px;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.15;
+  }
+  60% {
+    opacity: 0.55;
+  }
+}
+i.moon {
+  display: none;
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 15px);
+  width: 30px;
+  height: 30px;
+  background-size: 30px 30px;
+}
+.night i.moon {
+  display: block;
+}
+@media (max-width: 374px) {
+  .night i.moon {
+    display: none;
+  }
+}
+/* The robot at the top. dash.js makes him move. */
+#bot {
+  --far: -130px;
+  position: absolute;
+  z-index: 1;
+  bottom: 24px;
+  right: max(9px, calc(50% - 351px));
+  width: 54px;
+  height: 93px;
+  transform-origin: bottom center;
+  transform: translateX(var(--x, 0)) scale(0.67);
+}
+/* Keep him away from the title. */
+@media (min-width: 760px) {
+  #bot {
+    --far: -420px;
+  }
+}
+@media (max-width: 374px) {
+  #bot {
+    --far: -70px;
+  }
+}
+#bot i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background-repeat: no-repeat;
+}
+#bot .robot {
+  width: 54px;
+  height: 93px;
+  background-size: 648px 93px;
+  animation:
+    wait 1s step-end infinite,
+    var(--hat, none 0s);
+}
+@keyframes wait {
+  50% {
+    background-position-x: -54px;
+  }
+}
+.xmas {
+  --hat: flop 3.4s step-end infinite;
+}
+@keyframes flop {
+  0% {
+    background-position-y: 0;
+  }
+  40% {
+    background-position-y: -93px;
+  }
+  62% {
+    background-position-y: 0;
+  }
+  88% {
+    background-position-y: -93px;
+  }
+}
+.xmas #bot .robot {
+  background-size: 648px 186px;
+}
+/* The picture faces right, so flip it when he walks left. */
+#bot.left .robot {
+  scale: -1 1;
+}
+#bot.side .robot {
+  background-position-x: -540px;
+  animation: var(--hat, none 0s);
+}
+#bot.walk .robot {
+  animation:
+    walk 0.4s step-end infinite,
+    var(--hat, none 0s);
+}
+@keyframes walk {
+  0% {
+    background-position-x: -540px;
+  }
+  50% {
+    background-position-x: -594px;
+  }
+}
+#bot.hop .robot {
+  animation:
+    hop 0.5s step-end 3,
+    var(--hat, none 0s);
+}
+@keyframes hop {
+  0% {
+    transform: translateY(-12px);
+  }
+  25% {
+    transform: translateY(-18px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+  75% {
+    transform: translateY(0);
+  }
+}
+#bot .idle,
+#bot .burst {
+  display: none;
+}
+#bot.nap .robot {
+  background-position-x: -216px;
+  animation: var(--hat, none 0s);
+}
+#bot.nap .idle {
+  display: block;
+  width: 72px;
+  height: 144px;
+  background-size: 1152px 144px;
+  background-position-x: -288px;
+  animation: asleep 4s steps(4) infinite;
+}
+@keyframes asleep {
+  to {
+    background-position-x: -576px;
+  }
+}
+#bot.party .burst {
+  display: block;
+  bottom: 30px;
+  left: -63px;
+  width: 180px;
+  height: 144px;
+  background-size: 1260px 144px;
+  animation: burst 0.9s step-end 2 both;
+}
+@keyframes burst {
+  0.0% {
+    background-position-x: -0px;
+    opacity: 1;
+  }
+  14.3% {
+    background-position-x: -180px;
+    opacity: 1;
+  }
+  28.6% {
+    background-position-x: -360px;
+    opacity: 1;
+  }
+  42.9% {
+    background-position-x: -540px;
+    opacity: 1;
+  }
+  57.1% {
+    background-position-x: -720px;
+    opacity: 1;
+  }
+  71.4% {
+    background-position-x: -900px;
+    opacity: 1;
+  }
+  85.7% {
+    background-position-x: -1080px;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+section {
+  margin-top: 28px;
+}
+div > section:first-child,
+#home-off[hidden] + section {
+  margin-top: 18px;
+}
+#login,
+#setup {
+  max-width: 360px;
+  margin: 40px auto;
+  padding: 0 18px;
+}
+#login label {
+  display: block;
+  margin: 16px 0 6px;
+  font-weight: 600;
+}
+#login input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+#login button {
+  width: 100%;
+  margin-top: 16px;
+}
+pre {
+  overflow-x: auto;
+  padding: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 6px;
+  font-size: 14px;
+}
+#theme {
+  padding: 0;
+}
+#theme svg {
+  display: block;
+  margin: auto;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+:root[data-theme="dark"] #theme .to-dark,
+:root:not([data-theme="dark"]) #theme .to-light {
+  display: none;
+}
+.warn {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--bad);
+}
+.unset {
+  font-size: 17px;
+  line-height: 42px;
+  color: var(--soft);
+}
+.end {
+  margin-top: 32px;
+}
+h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+p {
+  margin: 0;
+}
+#demo {
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.codes {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.digits {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.digits span {
+  color: var(--art);
+  width: 42px;
+  height: 42px;
+  font:
+    21px/45px Pixel,
+    monospace;
+  text-align: center;
+  text-indent: 2px;
+  background: #ffc21f;
+  box-shadow:
+    inset 0 0 0 3px var(--art),
+    inset 5px 5px #ffe58a,
+    inset -5px -5px #d98a1c;
+}
+.digits.plain span {
+  background: var(--card);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:active {
+  background: var(--press);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+button:disabled {
+  color: var(--soft);
+  background: var(--press);
+  cursor: default;
+}
+button.main {
+  color: var(--art);
+  background: var(--go);
+  border-color: var(--go);
+}
+button.bad {
+  color: var(--bad);
+}
+button.link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.note {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--soft);
+}
+#tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+  padding-top: 18px;
+  border-bottom: 2px solid var(--line);
+  position: sticky;
+  z-index: 2;
+  top: 132px;
+  background: var(--bg);
+}
+/* The top stays in place while the list scrolls. */
+html {
+  scroll-padding-top: 210px;
+  overflow-anchor: none;
+}
+@media (max-height: 540px) {
+  header.level {
+    position: relative;
+  }
+  #tabs {
+    position: static;
+  }
+}
+@media (max-height: 800px) {
+  .picking header.level {
+    display: none;
+  }
+  .picking #tabs {
+    position: sticky;
+    top: 0;
+  }
+}
+#tabs button {
+  padding: 0;
+  border: solid transparent;
+  border-width: 4px 0;
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+  margin-bottom: -2px;
+}
+#tabs button[aria-current] {
+  color: var(--ink);
+  border-bottom-color: var(--go);
+}
+li small.warn {
+  color: var(--bad);
+  margin-top: 4px;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 44px;
+}
+.head h2,
+.head strong {
+  min-width: 0;
+  line-height: 44px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.head button.link {
+  flex: none;
+  line-height: 44px;
+}
+ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 68px;
+}
+li + li {
+  border-top: 1px solid var(--line);
+}
+li label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+li input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+li .who {
+  flex: 1;
+  min-width: 0;
+}
+li b {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+li small {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  color: var(--soft);
+}
+dialog label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+dialog .tick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+dialog .tick:has(+ .tick:not([hidden])) {
+  margin-bottom: 0;
+}
+dialog .tick[hidden] {
+  display: none;
+}
+dialog .tick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+dialog .hint {
+  margin: -10px 0 8px;
+  font-size: 15px;
+}
+dialog input:disabled {
+  background: var(--press);
+  color: transparent;
+}
+dialog label:empty {
+  display: none;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.links {
+  display: flex;
+  gap: 18px;
+}
+/* One card for each visit. */
+.card {
+  overflow: hidden;
+}
+.card + .card {
+  margin-top: 14px;
+}
+.card .card-head {
+  display: block;
+  min-height: 0;
+  padding-bottom: 10px;
+}
+.card:not(.no-one) .card-head {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.card:not(.no-one) .card-head:active {
+  background: var(--press);
+}
+.card-head [role="button"] {
+  border-radius: 4px;
+  outline-offset: 4px;
+}
+.arrow {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 2px 10px;
+  border: solid var(--soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.open .arrow {
+  margin-bottom: 4px;
+  transform: rotate(45deg);
+}
+.card .card-acts {
+  display: block;
+  min-height: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+.card-acts .row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 359px) {
+  .card-acts .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.card-acts .row button {
+  min-width: 0;
+  padding: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.picking .card.no-one,
+.picking .card .card-acts,
+.picking .card-head small {
+  display: none;
+}
+.pass {
+  flex: none;
+  position: relative;
+  top: 1.75px;
+  font:
+    14px/1 Pixel,
+    monospace;
+  letter-spacing: 1px;
+  margin-right: -2.75px;
+}
+li.nobody {
+  padding: 20px 14px;
+  color: var(--soft);
+}
+/* The panel that opens when you tick a device. */
+#bar {
+  position: fixed;
+  z-index: 4;
+  inset: auto 0 0;
+  padding: 28px 18px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 28px);
+  pointer-events: none;
+}
+#bar .in {
+  max-width: 684px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 12px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  pointer-events: auto;
+}
+#bar .head {
+  align-items: flex-start;
+  min-height: 0;
+  margin-bottom: 12px;
+}
+#bar .who {
+  min-width: 0;
+}
+#bar .who strong,
+#bar .who small {
+  display: block;
+  line-height: 22px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#bar .who small {
+  font-size: 15px;
+  color: var(--soft);
+}
+#bar .head .link {
+  margin: -11px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #bar:not([hidden]) .in {
+    animation: rise 0.18s ease-out;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+li:has(> label input:checked) {
+  background: var(--picked);
+}
+li:first-child {
+  border-radius: 7px 7px 0 0;
+}
+li:last-child {
+  border-radius: 0 0 7px 7px;
+}
+li:only-child {
+  border-radius: 7px;
+}
+#bar .row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+@media (max-width: 359px) {
+  #bar .row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#bar .row button {
+  min-width: 0;
+  padding: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.drop {
+  position: relative;
+  min-width: 0;
+}
+dialog {
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: min(360px, calc(100% - 36px));
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--card);
+}
+dialog::backdrop {
+  background: rgba(20, 33, 61, 0.5);
+}
+dialog p {
+  margin: 8px 0 14px;
+  color: var(--soft);
+}
+dialog input {
+  width: 100%;
+  height: 48px;
+  margin-bottom: 16px;
+  padding: 0 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+dialog .drop {
+  display: block;
+  margin-bottom: 16px;
+}
+dialog .drop::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 18px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+dialog #ask-warn {
+  margin: -8px 0 16px;
+}
+dialog select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 48px;
+  padding: 0 34px 0 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+dialog select option {
+  color: var(--ink);
+  background: var(--card);
+}
+dialog .row {
+  justify-content: flex-end;
+}
+/* Names on the left, buttons on the right. */
+ul + .note {
+  margin-top: 10px;
+}
+li label {
+  align-items: flex-start;
+}
+li label input {
+  margin-top: 1px;
+}
+li .name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+li .name span {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+li > button,
+li > .row {
+  flex: none;
+}
+li > .row {
+  flex-wrap: nowrap;
+}
+li > button,
+li > .row button {
+  min-width: 78px;
+  padding: 0 10px;
+  font-size: 15px;
+}
+.set li > button,
+.set li > .row button:last-child {
+  width: 100px;
+}
+#tab-home .digits {
+  margin: 4px 0 0;
+}
+#nets .note {
+  margin: 0 0 10px;
+}
+#home-off .note {
+  margin-top: 0;
+}
+.busy,
+#device-failed {
+  margin-top: 18px;
+}
+#toast {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  top: 16px;
+  transform: translate(-50%, -120px);
+  width: max-content;
+  max-width: calc(100% - 36px);
+  padding: 12px 18px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 6px;
+  visibility: hidden;
+  transition:
+    transform 0.2s,
+    visibility 0.2s;
+}
+#toast.on {
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  header i,
+  #bot i {
+    animation: none !important;
+  }
+  #toast {
+    transition: none;
+  }
+}
+@media (max-width: 319px) {
+  #tabs button {
+    font-size: 15px;
+  }
+  main li {
+    flex-wrap: wrap;
+  }
+  main li > .who {
+    flex-basis: 120px;
+  }
+}
+/* The buttons get their own row, so long names fit. */
+#nets li {
+  display: block;
+}
+#nets li .row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+#nets li .row button {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}

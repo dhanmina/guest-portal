@@ -1,0 +1,84 @@
+#!/bin/sh
+# Reads /etc/config/guest-portal and saves it in a form the pages can read quickly.
+C=${GUEST_CONFIG:-/etc/config/guest-portal}
+OUT=${GUEST_SETTINGS:-/usr/lib/guest-portal/settings}
+u() { uci -q get "$1" | head -n 1; }
+mine() { uci -q -c "${C%/*}" get "guest-portal.$1"; }
+# Remove characters that could break the page.
+safe() { printf '%s' "$1" | tr -d '\047\042\134\140$<>&\n\r' | cut -c 1-40; }
+if [ ! -e "$C" ]; then
+  NET=${GUEST_NET:-guest}
+  IP=$(u "network.$NET.ipaddr")
+  HOME_IP=$(u network.lan.ipaddr)
+  W=$(uci show wireless 2>/dev/null | sed -n "s/^\(wireless\..*\)\.network='$NET'$/\1/p" | head -n 1)
+  [ -n "$(u network.unfiltered)" ] && SECOND=unfiltered
+  grep -q 'guest\.lan' /www/index.html 2>/dev/null && LAN_NAME=guest.lan
+  cat >"$C.new" <<CONF
+# The guest portal. After a change here: guestctl settings
+# No secrets in this file. They are in /etc/guest-portal.
+
+config portal 'main'
+	# Your name, as guests know you, and him, her or them.
+	option host_name '$(safe "${HOST_NAME:-your host}")'
+	option host_him '$(safe "${HOST_HIM:-them}")'
+	# One more greeting in your own language, or empty.
+	option greeting '$(safe "$GREETING")'
+	option wifi_name '$(safe "$(u "$W.ssid")")'
+	# Wrong codes before a device has to wait, and for how many minutes.
+	option tries '5'
+	option wait_minutes '15'
+	# 0 switches the Telegram bot off. To set it up: guestbot setup
+	option telegram '1'
+
+config network 'network'
+	option guest_network '$NET'
+	option guest_device '$(safe "$(u "network.$NET.device")")'
+	option guest_ip '${IP%%/*}'
+	option home_network 'lan'
+	option home_ip '${HOME_IP%%/*}'
+	# A second network of your own that the dashboard may show, or empty.
+	option second_network '$SECOND'
+	option login_port '2080'
+	option dashboard_port '2082'
+	option preview_port '2081'
+	# A name for the dashboard, if your DNS has one, like guest.lan
+	option dashboard_name '$LAN_NAME'
+CONF
+  mv "$C.new" "$C"
+fi
+
+name() {
+  V=$(safe "$(mine "$2")")
+  [ -z "$V" ] && [ -z "$3" ] || echo "$1='$V'"
+}
+
+word() {
+  V=$(mine "$2" | tr -dc 'A-Za-z0-9._-')
+  [ -z "$V" ] && [ -z "$3" ] || echo "$1='$V'"
+}
+
+number() {
+  V=$(mine "$2" | tr -dc 0-9 | cut -c 1-5)
+  [ -z "$V" ] || [ "$V" -lt "$3" ] || [ "$V" -gt "$4" ] || echo "$1=$((V * ${5:-1}))"
+}
+mkdir -p "${OUT%/*}"
+{
+  echo '# Made by guestctl settings from /etc/config/guest-portal. Change it there.'
+  name HOST_NAME main.host_name
+  name HOST_HIM main.host_him
+  name GREETING main.greeting empty
+  name WIFI_NAME main.wifi_name
+  number MAX main.tries 3 9
+  number LOCKOUT main.wait_minutes 1 120 60
+  number TELEGRAM main.telegram 0 1
+  word GUEST_NET network.guest_network
+  word GUEST_IF network.guest_device
+  word GUEST_IP network.guest_ip
+  word HOME_NET network.home_network
+  word HOME_IP network.home_ip
+  word SECOND_NET network.second_network empty
+  number LOGIN_PORT network.login_port 1 65535
+  number DASH_PORT network.dashboard_port 1 65535
+  number DEV_PORT network.preview_port 1 65535
+  word DASH_NAME network.dashboard_name empty
+} >"$OUT.new" && sh -n "$OUT.new" && mv "$OUT.new" "$OUT"
