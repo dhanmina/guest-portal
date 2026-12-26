@@ -60,7 +60,10 @@ join() {
       # These pictures are only for the login page.
       else if (art && l ~ /^\.(bits|firework|hack|lit|snow|tower|wild) /) return
       else if (l == "@@CSS@@") put("src/dash/dash.css")
-      else if (l == "@@JS@@") put("src/dash/dash.js")
+      else if (l == "@@JS@@") {
+        count = split("tools words router dialog home guests ticking letin devices settings actions scenery robot start", part, " ")
+        for (i = 1; i <= count; i++) put("src/dash/page/" part[i] ".js")
+      }
       else print l
     }
     { line($0) }' "$1"

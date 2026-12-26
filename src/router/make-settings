@@ -12,7 +12,6 @@ if [ ! -e "$C" ]; then
   HOME_IP=$(u network.lan.ipaddr)
   W=$(uci show wireless 2>/dev/null | sed -n "s/^\(wireless\..*\)\.network='$NET'$/\1/p" | head -n 1)
   [ -n "$(u network.unfiltered)" ] && SECOND=unfiltered
-  grep -q 'guest\.lan' /www/index.html 2>/dev/null && LAN_NAME=guest.lan
   cat >"$C.new" <<CONF
 # The guest portal. After a change here: guestctl settings
 # No secrets in this file. They are in /etc/guest-portal.
@@ -41,8 +40,8 @@ config network 'network'
 	option login_port '2080'
 	option dashboard_port '2082'
 	option preview_port '2081'
-	# A name for the dashboard, if your DNS has one, like guest.lan
-	option dashboard_name '$LAN_NAME'
+	# A name for the dashboard, if your DNS has one.
+	option dashboard_name ''
 CONF
   mv "$C.new" "$C"
 fi

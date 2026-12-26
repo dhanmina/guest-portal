@@ -181,7 +181,7 @@ i.moon {
     display: none;
   }
 }
-/* The robot at the top. dash.js makes him move. */
+/* The robot at the top. page/robot.js makes him move. */
 #bot {
   --far: -130px;
   position: absolute;

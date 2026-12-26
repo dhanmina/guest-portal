@@ -49,7 +49,13 @@ ssh -t root@192.168.1.1 guestctl password
 ssh root@192.168.1.1 "uci set firewall.guest_restore=include; uci set firewall.guest_restore.type=script; uci set firewall.guest_restore.path=/etc/guest-portal/restore.sh; uci set firewall.guest_restore.fw4_compatible=1; uci commit firewall"
 ```
 
-The first sets the dashboard's password. The second keeps guests signed in when the firewall restarts. The dashboard is at `http://192.168.1.1:2082/dashboard`.
+The first sets the dashboard's password. The second keeps guests signed in when the firewall restarts.
+
+## Open the dashboard
+
+On your home Wi-Fi, go to `http://192.168.1.1:2082/dashboard`, with your own router's address. The installer also prints it at the end. Save it as a bookmark, or add it to your phone's home screen.
+
+## Settings
 
 Your name, as guests see it, is in `/etc/config/guest-portal` on the router. After a change, run `guestctl settings`.
 
@@ -89,7 +95,7 @@ Cron runs `guestctl tick` every minute: it signs out guests whose time is up and
 
 Source: `src/bot/`. The service file is `src/router/guestbot.init`.
 
-## Settings
+## All settings
 
 `/etc/config/guest-portal` on the router: your name, the Wi-Fi's name, tries, addresses, ports, Telegram on or off. After a change: `guestctl settings`. The first install fills it in by looking at the router.
 
@@ -106,7 +112,7 @@ Source: `src/bot/`. The service file is `src/router/guestbot.init`.
 | Login page | `src/login.sh` (request), `src/check-prod.sh` and `src/check-dev.sh` (who may in), `src/messages.sh` (every line it says), `src/page.html`, `src/style.css` |
 | Guests, visits and codes | `src/guests/`, used by the dashboard, `guestctl` and the bot. `actions.sh` has everything they can do, and `files.sh` explains the saved files |
 | `guestctl` | `src/dash/guestctl.sh` |
-| Dashboard | `src/dash/dash.sh` (request), `login.sh` (password), `state.sh` (its data), `dash.html`, `dash.css`, `dash.js` |
+| Dashboard | `src/dash/dash.sh` (request), `login.sh` (password), `state.sh` (its data), `dash.html`, `dash.css`, and `page/` for the buttons and lists, one file for each part of the page |
 | Router or made-up data | `src/dash/env-prod.sh`, `src/dash/env-dev.sh` |
 | Telegram bot | `src/bot/`: `guestbot.sh` (start), `service.sh` (listening and setup), `alerts.sh` (when it writes first), `commands.sh` (typed), `buttons.sh`, `devices.sh`, `visits.sh`, `letin.sh` and `undo.sh` (buttons) |
 | Settings | `src/settings.sh` (defaults), `src/router/make-settings` (reads the config) |
