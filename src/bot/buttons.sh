@@ -87,6 +87,7 @@ TAP
     z) not_now_screen ;;
     Z) all_not_now_screen ;;
     # The rest
+    N) new_code_screen ;;
     U) undo "$ABOUT" ;;
     h) mute_screen ;;
     *) main_menu ;;
@@ -115,12 +116,8 @@ main_menu() {
   fi
   row "Signed in ($signed_in)|g|Visits ($(open_visits | grep -c .))|v"
   row 'New visit|k|Message to send|s:daily'
-  if [ "$blocked" = 0 ]; then
-    row "$mute|Refresh|m"
-  else
-    row "Blocked ($blocked)|p|$mute"
-    row 'Refresh|m'
-  fi
+  [ "$blocked" = 0 ] && row "$mute" || row "Blocked ($blocked)|p|$mute"
+  row 'New code|N|Refresh|m'
   if paused || [ "$(locked_out)" -gt 0 ]; then row 'Give tries back|x'; fi
 }
 
@@ -132,6 +129,21 @@ let_in_buttons() {
     name=$(cut_name "$(who_is "$mac")")
     row "Let in $number${name:+, $name}|w:$(flat "$mac")"
   done
+}
+
+new_code_screen() {
+  if [ "$ABOUT" = y ]; then
+    ACTION=newcode
+    act
+    echo "The new daily code: <code>$(saved code)</code>"
+    echo "Good for $(time_left)"
+    row 'Message to send|s:daily'
+    back m
+  else
+    echo 'Make a new daily code? The old one stops working.'
+    echo 'Guests who are already signed in stay online.'
+    row 'Yes, new code|N:y|No|m'
+  fi
 }
 
 mute_screen() {

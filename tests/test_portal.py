@@ -460,6 +460,18 @@ class Bot(Case):
         s.assertIn("482913", s.say("/menu"))
         s.tap("New visit", 666)
 
+    def test_new_daily_code(s):
+        s.say("/menu")
+        s.assertIn("old one stops", s.tap("New code"))
+        s.assertEqual(s.read("code"), "482913\n")
+        code = re.search(r"\d{6}", s.tap("Yes"))[0]
+        s.assertEqual(s.read("code"), code + "\n")
+        s.assertEqual(s.ctl("try", mac(1), "482913"), "expired 5")
+        s.assertEqual(s.ctl("try", mac(1), code), "connected 5")
+        s.assertIn(code, s.tap("Message to send"))
+        s.assertIn("old one stops", s.say("/newcode"))
+        s.assertEqual(s.read("code"), code + "\n")
+
     def test_visit_by_buttons_and_undo(s):
         s.say("/menu")
         s.tap("New visit")

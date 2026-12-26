@@ -1,6 +1,7 @@
 # The commands you can type. The buttons do the same things.
 HELP='<b>/menu</b> Everything, with buttons
 <b>/code</b> The daily code
+<b>/newcode</b> Make a new daily code
 <b>/guests</b> Who is signed in
 <b>/tries</b> Give everyone their tries back
 <b>/let 47 Anna 3</b> Let in the device that shows 47
@@ -39,6 +40,10 @@ answer() {
     /code | /guest_code)
       echo "<code>$(saved code)</code>"
       echo "Good for $(time_left)"
+      ;;
+    /newcode)
+      ABOUT=""
+      new_code_screen
       ;;
     /guests) online_menu ;;
     /tries) tries_command ;;

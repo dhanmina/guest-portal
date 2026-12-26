@@ -76,7 +76,10 @@
         <section>
           <div class="head">
             <h2>Daily code</h2>
-            <button class="link" data-do="copy">Copy</button>
+            <div class="links">
+              <button class="link" data-do="newcode">New code</button>
+              <button class="link" data-do="copy">Copy</button>
+            </div>
           </div>
           <div class="digits" id="code"></div>
           <p class="note" id="code-left"></p>
@@ -129,13 +132,6 @@
                 <small class="warn" id="wifi-failed" hidden></small>
               </div>
               <button data-do="wifi" id="wifi-do"></button>
-            </li>
-            <li>
-              <div class="who">
-                <b>Daily code</b>
-                <small>Changes every midnight</small>
-              </div>
-              <button data-do="newcode">New code</button>
             </li>
             <li>
               <div class="who">
