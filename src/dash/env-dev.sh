@@ -69,19 +69,19 @@ wifi_later() {
 }
 
 seed() {
-  V=$((NOW - 1500))
+  local visit=v$((NOW - 1500)) today month
   rm -rf "$D"
   mkdir -p "$D"
   echo 482913 >"$D/code"
   echo 705216 >"$D/master"
   {
     echo "aa:00:00:00:00:01|$MIDNIGHT|daily|$((NOW - 1500))|$(cat "$D/code")"
-    echo "aa:00:00:00:00:02|$((MIDNIGHT + 5 * 86400))|v$V|$((NOW - 1380))"
-    echo "aa:00:00:00:00:03|$((MIDNIGHT + 5 * 86400))|v$V|$((NOW - 1260))"
+    echo "aa:00:00:00:00:02|$((MIDNIGHT + 5 * 86400))|$visit|$((NOW - 1380))"
+    echo "aa:00:00:00:00:03|$((MIDNIGHT + 5 * 86400))|$visit|$((NOW - 1260))"
     echo "aa:00:00:00:00:04|$((MIDNIGHT + 2 * 86400))|daily|$((NOW - 90000))|730518"
     echo "aa:00:00:00:00:05|$((NOW + 6 * 86400))|master|$((NOW - 80000))"
   } >"$D/guests"
-  echo "v$V|593027|$((MIDNIGHT + 5 * 86400))|Miller family" >"$D/visits"
+  echo "$visit|593027|$((MIDNIGHT + 5 * 86400))|Miller family" >"$D/visits"
   echo "v$((NOW - 200000))|318640|$FOREVER|Grandma" >>"$D/visits"
   echo "v$((NOW - 9000))|604215|$((MIDNIGHT + 3 * 86400))|Ate Joy|1|" >>"$D/visits"
   echo "v$((NOW - 80000))|870354|$((MIDNIGHT + 2 * 86400))|Anna|1|aa:00:00:00:00:01" >>"$D/visits"
@@ -101,13 +101,13 @@ seed() {
   printf '%s\n' ba:00:00:00:00:05 ba:00:00:00:00:06 >"$D/net-open"
   printf '%s\n' "ba:00:00:00:00:01|Mac" "ba:00:00:00:00:02|iPhone" "ba:00:00:00:00:03|Watch" "ba:00:00:00:00:04|Old phone" "ba:00:00:00:00:05|iPhone" >"$D/devices"
   {
-    T=$(date +%Y%m%d)
-    M=$(date +%Y%m)
-    echo "aa:00:00:00:00:01|$T|184000000|$M|184000000"
-    echo "aa:00:00:00:00:02|$T|1430000000|$M|3900000000"
-    echo "aa:00:00:00:00:03|$T|52000000|$M|760000000"
-    echo "aa:00:00:00:00:05|$T|400000|$M|2100000000"
-    echo "aa:00:00:00:00:08|$T|96000000|$M|640000000"
+    today=$(date +%Y%m%d)
+    month=$(date +%Y%m)
+    echo "aa:00:00:00:00:01|$today|184000000|$month|184000000"
+    echo "aa:00:00:00:00:02|$today|1430000000|$month|3900000000"
+    echo "aa:00:00:00:00:03|$today|52000000|$month|760000000"
+    echo "aa:00:00:00:00:05|$today|400000|$month|2100000000"
+    echo "aa:00:00:00:00:08|$today|96000000|$month|640000000"
   } >"$D/use"
   echo "aa:00:00:00:00:08|Rose Android" >>"$D/names"
   echo "ba:00:00:00:00:04|10|main" >"$D/limits"

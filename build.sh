@@ -45,11 +45,15 @@ fi
 join() {
   awk -v env="src/dash/env-$2.sh" '
     function put(f,  l) { while ((getline l < f) > 0) line(l); close(f) }
-    function line(l) {
+    function line(l,  part, count, i) {
       if (l == "@@ENV@@") put(env)
       else if (l == "@@SETTINGS@@") put("src/settings.sh")
-      else if (l == "@@CTL@@") put("src/dash/ctl.sh")
+      else if (l == "@@GUESTS@@") {
+        count = split("files codes visits history waiting devices actions", part, " ")
+        for (i = 1; i <= count; i++) put("src/guests/" part[i] ".sh")
+      }
       else if (l == "@@STATE@@") put("src/dash/state.sh")
+      else if (l == "@@LOGIN@@") put("src/dash/login.sh")
       else if (l ~ /^@@BOT [a-z]+@@$/) put("src/bot/" substr(l, 7, length(l) - 8) ".sh")
       else if (l == "@@HTML@@") put("src/dash/dash.html")
       else if (l == "@@ASSETS@@") { art = 1; put("src/assets.css"); art = 0 }

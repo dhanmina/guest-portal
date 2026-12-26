@@ -104,11 +104,11 @@ Source: `src/bot/`. The service file is `src/router/guestbot.init`.
 | Part | Files |
 |---|---|
 | Login page | `src/login.sh` (request), `src/check-prod.sh` and `src/check-dev.sh` (who may in), `src/messages.sh` (every line it says), `src/page.html`, `src/style.css` |
-| Rules for guests, visits and codes | `src/dash/ctl.sh`, used by the dashboard, `guestctl` and the bot |
-| What `guestctl` does | `src/dash/guestctl.sh` |
-| Dashboard | `src/dash/dash.sh` (request), `state.sh` (its data), `dash.html`, `dash.css`, `dash.js` |
+| Guests, visits and codes | `src/guests/`, used by the dashboard, `guestctl` and the bot. `actions.sh` has everything they can do, and `files.sh` explains the saved files |
+| `guestctl` | `src/dash/guestctl.sh` |
+| Dashboard | `src/dash/dash.sh` (request), `login.sh` (password), `state.sh` (its data), `dash.html`, `dash.css`, `dash.js` |
 | Router or made-up data | `src/dash/env-prod.sh`, `src/dash/env-dev.sh` |
-| Telegram bot | `src/bot/`: `guestbot.sh` (start), `telegram.sh` (sending), `words.sh`, `alerts.sh` (when it writes first), `commands.sh` (typed), `screens.sh` (buttons) |
+| Telegram bot | `src/bot/`: `guestbot.sh` (start), `service.sh` (listening and setup), `alerts.sh` (when it writes first), `commands.sh` (typed), `buttons.sh`, `devices.sh`, `visits.sh`, `letin.sh` and `undo.sh` (buttons) |
 | Settings | `src/settings.sh` (defaults), `src/router/make-settings` (reads the config) |
 | Installing | `src/router/install.sh`, `preview.sh`, `web.sh` (web server) |
 | Pixel art | `tools/scene.py`, then `tools/make-assets.sh` |

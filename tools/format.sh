@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run this before every commit. The HTML files are formatted by hand.
+# Fixes the spacing in all the code. The HTML files are done by hand.
 set -e
 cd "$(dirname "$0")/.."
 git ls-files | grep -E '\.sh$|\.init$|guest-(allow|code)$|make-settings$' | xargs shfmt -ln posix -i 2 -ci -w

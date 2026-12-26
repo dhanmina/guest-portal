@@ -1,17 +1,20 @@
-j() { jsonfilter -s "$1" -e "$2" 2>/dev/null; }
+# Talks to Telegram.
+
+# Gets one value out of an answer.
+json() { jsonfilter -s "$1" -e "$2" 2>/dev/null; }
 
 # Makes text safe to put in a web address.
-enc() {
+encode() {
   printf '%s' "$1" | hexdump -v -e '1/1 "%02x "' | tr ' ' '\n' | awk '
     BEGIN {
       for (i = 48; i < 123; i++) {
         if (i < 58 || (i > 64 && i < 91) || i > 96) {
-          c[sprintf("%02x", i)] = sprintf("%c", i)
+          plain[sprintf("%02x", i)] = sprintf("%c", i)
         }
       }
     }
     $1 != "" {
-      printf "%s", ($1 in c) ? c[$1] : "%" $1
+      printf "%s", ($1 in plain) ? plain[$1] : "%" $1
     }
   '
 }
@@ -22,7 +25,7 @@ api() {
 }
 
 # Turns the #KB lines into Telegram buttons.
-keys() {
+keyboard() {
   printf '%s\n' "$1" | sed -n 's/^#KB //p' | tr -d '"\\' | awk -F'|' '
     {
       printf "%s[", (NR > 1 ? "," : "")
@@ -34,15 +37,21 @@ keys() {
   '
 }
 
-# Sends a message, or changes one.
+# Sends a message, or changes one. Needs: sendMessage or editMessageText, the chat, the text, and more fields.
 send() {
-  K=$(keys "$3")
-  api "$1" "chat_id=$2$4&parse_mode=HTML&text=$(enc "$(printf '%s\n' "$3" | grep -v '^#KB \|^#NEW')")${K:+&reply_markup=$(enc "{\"inline_keyboard\":[$K]}")}"
+  local text buttons
+  text=$(printf '%s\n' "$3" | grep -v '^#KB \|^#NEW')
+  buttons=$(keyboard "$3")
+  [ -z "$buttons" ] || buttons="&reply_markup=$(encode "{\"inline_keyboard\":[$buttons]}")"
+  api "$1" "chat_id=$2$4&parse_mode=HTML&text=$(encode "$text")$buttons"
 }
 
-say() { send sendMessage "$1" "$2" >/dev/null; }
+say() { send sendMessage "$ME" "$1" >/dev/null; }
 
 # The list Telegram shows when I type a slash.
-menu() {
-  api setMyCommands "commands=$(enc '[{"command":"menu","description":"Everything, with buttons"},{"command":"code","description":"The daily code"}]')" >/dev/null
+set_command_list() {
+  api setMyCommands "commands=$(encode '[
+{"command":"menu","description":"Everything, with buttons"},
+{"command":"code","description":"The daily code"}
+]')" >/dev/null
 }
