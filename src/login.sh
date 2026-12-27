@@ -3,7 +3,7 @@
 @@SETTINGS@@
 LOGIN_URL="@@LOGIN_URL@@"
 case "$REQUEST_URI" in
-  /login* | /cgi-bin/login* | /pages/login*) ;; # The old address still works.
+  /login* | /pages/login*) ;;
   *)
     printf 'Status: 302 Found\r\nLocation: %s\r\nCache-Control: no-store\r\n\r\n' "$LOGIN_URL"
     exit 0

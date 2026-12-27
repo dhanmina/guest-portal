@@ -85,7 +85,7 @@ case "$1" in
     U=$(port DASH_PORT 2082)
     # Check that the login page works, and that the dashboard shows nothing without a password.
     if curl -sf -m 10 "$L/login" | xmllint --noout - &&
-      curl -sf -m 10 "$L/cgi-bin/login" | grep -q '<h1>' &&
+      curl -sf -m 10 "$L/login" | grep -q '<h1>' &&
       curl -s -m 10 -o /dev/null -w '%{http_code}' "$L/hotspot-detect.html" | grep -q 302 &&
       curl -sf -m 10 -d action= "$U/dashboard" | grep -q '"need"'; then
       echo "LIVE: main $(git rev-parse --short HEAD)"

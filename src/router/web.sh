@@ -13,11 +13,6 @@ web() {
   uci -q delete "$S.alias" || true
   uci add_list "$S.alias=/$4"
   [ -z "$5" ] || uci add_list "$S.alias=/$5"
-  for p in $4 $5; do
-    uci add_list "$S.alias=/cgi-bin/$p"
-    mkdir -p "$3/pages/cgi-bin"
-    ln -sf "../$p" "$3/pages/cgi-bin/$p"
-  done
   uci set "$S.max_requests=12"
   WEB=1 # The normal limit is 3 visitors at a time, too few for a party.
 }
