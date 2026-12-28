@@ -30,7 +30,9 @@ const fill = (id, children) => byId(id).replaceChildren(...children);
 function nameAndNotes(name, notes) {
   const box = make("div", "", "who");
   box.append(make("b", name));
-  notes.filter(Boolean).forEach((note) => box.append(make("small", note)));
+  notes
+    .filter(Boolean)
+    .forEach((note) => box.append(note instanceof Node ? note : make("small", note)));
   return box;
 }
 

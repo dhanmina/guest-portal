@@ -51,6 +51,7 @@ const isBusy = () =>
 function peek() {
   post({ action: "peek" })
     .then((answer) => {
+      if (answer.use) noteTraffic(answer);
       if (isBusy() || (!answer.need && answer.mark === lastMark)) return;
       if (!answer.need) lastMark = answer.mark;
       refresh(true);
@@ -63,7 +64,11 @@ let checks = 0;
 
 function check() {
   checks++;
-  if (isBusy()) return;
+  if (isBusy()) {
+    // The speeds go on while I tick guests, because nothing moves then.
+    if (data && !document.hidden && !byId("ask").open) peek();
+    return;
+  }
   if (data.turning) {
     if (checks % 2) refresh(true);
   } else if (checks % 10 === 0) refresh();

@@ -143,6 +143,7 @@ function guestRow(guest, visit, note) {
   if (visit && guest.name === visit.name) name = "Their device";
   return tickRow(guest, name, sameEnd ? "" : timeLeft(guest.ends), [
     `${guest.online ? "Connected" : "Disconnected"}${until}`,
+    guest.online ? speedLine(guest.mac) : "",
     note,
     dataUsed(guest),
     guest.mac,

@@ -12,6 +12,13 @@ online() {
   done | awk '/^Station/ { printf "%s ", $2 }'
 }
 
+# How much each guest received and sent since it connected. The page makes a speed of it.
+traffic() {
+  for port in "/sys/class/net/$GUEST_IF"/brif/*; do
+    iw dev "${port##*/}" station dump 2>/dev/null
+  done | traffic_lines
+}
+
 hosts() {
   [ -e /tmp/dhcp.leases ] && awk '
     $4 != "*" {
@@ -137,15 +144,31 @@ wifi_begin() {
 
 wifi_later() { /usr/bin/guestctl wifi-go >/dev/null 2>&1 </dev/null 9>&- & }
 
+# On turns back on only what off turned off. So a 5 GHz part that I turned off stays off.
+switch_parts() {
+  local part parts=""
+  if [ "$1" = off ]; then
+    for part in $(guest_wifi); do
+      [ "$(uci -q get "$part.disabled")" = 1 ] || parts="$parts $part"
+      uci set "$part.disabled=1"
+    done
+    echo "$parts" >"$D/wifi-parts"
+    return
+  fi
+  for part in $(cat "$D/wifi-parts" 2>/dev/null); do
+    guest_wifi | grep -qxF "$part" && parts="$parts $part"
+  done
+  for part in ${parts:-$(guest_wifi)}; do uci set "$part.disabled=0"; done
+}
+
 wifi_go() {
-  local want disabled=0 part others_before
+  local want others_before
   trap '' HUP # Keep going even if this turns off my own connection.
   want=$(cat $BUSY/want)
-  [ "$want" != off ] || disabled=1
   sleep 2 # Let the dashboard get its answer first.
   others_before=$(others)
   cp /etc/config/wireless "$D/wireless.before"
-  for part in $(guest_wifi); do uci set "$part.disabled=$disabled"; done
+  switch_parts "$want"
   # If another network does not come back, undo the change.
   reload_wifi all_back 30 || put_wifi_back "$want"
   if [ "$(wifi_now)" = on ] && ! ip -4 addr show "$GUEST_IF" | grep -q 'inet '; then

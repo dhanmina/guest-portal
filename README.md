@@ -8,7 +8,7 @@ It runs on the router itself, on OpenWrt, as plain shell scripts.
 
 - **Codes:** a new one every day, one for each visit, or a master code that lasts 7 days
 - **QR:** a guest shows it, I scan it and let the device in
-- **Dashboard:** who is online, how long they stay, speed limits, my own devices
+- **Dashboard:** who is online, how fast they are right now, how long they stay, speed limits, my own devices
 - **Telegram bot:** the same from a chat, if you want it
 
 <img src="docs/dashboard.png" alt="The dashboard with made-up guests" width="402">

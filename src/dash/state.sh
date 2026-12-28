@@ -223,6 +223,24 @@ air_json() {
   '
 }
 
+# The router counts what it hears, so "rx" is what the guest sent.
+traffic_lines() {
+  awk '
+    /^Station/ { mac = $2 }
+    $1 == "rx" && $2 == "bytes:" { sent[mac] = $3 }
+    $1 == "tx" && $2 == "bytes:" { print mac "|" $3 "|" sent[mac] + 0 }
+  '
+}
+
+traffic_json() {
+  traffic | awk -F'|' '
+    $1 {
+      printf "%s\"%s\":[%.0f,%.0f]", comma, $1, $2, $3
+      comma = ","
+    }
+  '
+}
+
 host_name() { hosts | awk -F'|' -v mac="$1" '$1 == mac { print $2; exit }'; }
 
 # Guests who are showing a QR now.

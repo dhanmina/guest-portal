@@ -7,6 +7,12 @@ online() {
   echo "aa:00:00:00:00:01 aa:00:00:00:00:02 aa:00:00:00:00:03 aa:00:00:00:00:05"
 }
 
+# Two of them are busy, and the numbers grow with the clock.
+traffic() {
+  awk '{ t = $1; printf "aa:00:00:00:00:02|%.0f|%.0f\n", t * 410000, t * 21000; printf "aa:00:00:00:00:01|%.0f|%.0f\n", t * 52000, t * 9000 }' /proc/uptime
+  printf '%s\n' "aa:00:00:00:00:03|5000|900" "aa:00:00:00:00:05|7000|100"
+}
+
 hosts() { echo "ca:00:00:00:00:01|Camera"; }
 apply() { :; }
 kick() { :; }

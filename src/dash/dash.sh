@@ -95,7 +95,7 @@ peek() {
     on_air | sort
   } 2>/dev/null | sha256sum | cut -c 1-16)
   json_header
-  printf '\r\n{"mark":"%s"}\n' "$mark"
+  printf '\r\n{"mark":"%s","at":%s,"use":{%s}}\n' "$mark" "$(cut -d ' ' -f 1 /proc/uptime)" "$(traffic_json)"
 }
 
 [ "$DEMO" = 0 ] || [ -e "$D/code" ] || seed

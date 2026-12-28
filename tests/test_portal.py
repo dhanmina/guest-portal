@@ -339,6 +339,55 @@ class Dashboard(Case):
         s.ctl("try", mac(1), "482913")
         s.assertNotEqual(a, s.post("action=peek")["mark"])
 
+    def test_speed_of_a_guest_right_now(s):
+        dump = "Station aa:00:00:00:00:02 (on phy0-ap1)\\n\\trx bytes:\\t5000000000\\n\\trx packets:\\t9\\n\\ttx bytes:\\t7000\\n"
+        s.program("iw", f"#!/bin/sh\nprintf '{dump}'\n")
+        lines = Path(HERE, "../src/dash/state.sh").read_text()
+        part = lambda name: re.search(rf"^{name}\(\) {{\n.*?^}}", lines, re.S | re.M)[0]
+        script = part("traffic_lines") + "\n" + part("traffic_json")
+        script += "\ntraffic() { iw | traffic_lines; }\ntraffic_json"
+        out = subprocess.run(
+            [BUSYBOX, "sh", "-c", script], env=s.env, capture_output=True, text=True
+        )
+        s.assertEqual(out.stdout, '"aa:00:00:00:00:02":[7000,5000000000]')
+        s.program("iw", "#!/bin/sh\n")
+        answer = s.post("action=peek")
+        s.assertGreater(answer["at"], 0)
+        s.assertEqual(answer["use"], {})
+
+    def test_on_does_not_wake_a_part_i_turned_off(s):
+        lines = Path(HERE, "../src/dash/env-prod.sh").read_text()
+        script = (
+            re.search(r"^switch_parts\(\) {\n.*?^}", lines, re.S | re.M)[0]
+            + """
+D=$GUEST_DIR
+guest_wifi() { cat "$D/parts"; }
+uci() {
+  case "$1" in
+    set) echo "${2#*=}" >"$D/${2%%=*}" ;;
+    *) cat "$D/$3" 2>/dev/null ;;
+  esac
+}
+for step in "$@"; do switch_parts "$step"; done
+"""
+        )
+
+        def state(steps, two, five, parts="wireless.two\nwireless.five\n"):
+            s.write("parts", parts)
+            s.write("wireless.two.disabled", two + "\n")
+            s.write("wireless.five.disabled", five + "\n")
+            run = [BUSYBOX, "sh", "-c", script, "sh", *steps]
+            s.assertEqual(subprocess.run(run, env=s.env, capture_output=True, text=True).stderr, "")
+            return (s.read("wireless.two.disabled") + s.read("wireless.five.disabled")).split()
+
+        s.assertEqual(state(["on"], "1", "1"), ["0", "0"])  # from an older version
+        s.assertEqual(state(["off"], "0", "1"), ["1", "1"])
+        s.assertEqual(state(["on"], "1", "1"), ["0", "1"])
+        s.assertEqual(state(["off", "on"], "0", "0"), ["0", "0"])
+        s.assertEqual(state(["off", "on"], "0", "1"), ["0", "1"])
+        s.assertEqual(state(["on"], "1", "1", "wireless.new\n"), ["1", "1"])  # another router
+        s.assertEqual(s.read("wireless.new.disabled"), "0\n")
+
     def test_speed_limit_for_my_own_device(s):
         s.program(
             "uci",

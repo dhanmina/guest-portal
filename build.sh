@@ -61,7 +61,7 @@ join() {
       else if (art && l ~ /^\.(bits|firework|hack|lit|snow|tower|wild) /) return
       else if (l == "@@CSS@@") put("src/dash/dash.css")
       else if (l == "@@JS@@") {
-        count = split("tools words router dialog home guests ticking letin devices settings actions scenery robot start", part, " ")
+        count = split("tools words router dialog home speeds guests ticking letin devices settings actions scenery robot start", part, " ")
         for (i = 1; i <= count; i++) put("src/dash/page/" part[i] ".js")
       }
       else print l
