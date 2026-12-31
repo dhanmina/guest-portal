@@ -10,43 +10,66 @@ reply() {
   exit 0
 }
 
+# Puts the secret of this browser in SECRET. Runs every 2 seconds, so it starts no other program.
+read_cookie() {
+  SECRET="; $HTTP_COOKIE"
+  case "$SECRET" in *'; guestdash='*) SECRET=${SECRET#*; guestdash=} ;; *) SECRET="" ;; esac
+  SECRET=${SECRET%%;*}
+  case "$SECRET" in *[!a-f0-9]*) SECRET="" ;; esac
+}
+
 # Goes on only when this browser is signed in.
 check_login() {
-  local secret
+  local since=0
   [ -s "$PASS" ] || reply '{"need":"setup"}'
   [ "$ACTION" != login ] || sign_in
-  secret=$(printf '%s' "$HTTP_COOKIE" | tr ';' '\n' | sed -n 's/^ *guestdash=//p' | head -n 1 |
-    tr -dc a-f0-9 | cut -c 1-64)
-  [ "${#secret}" = 64 ] && [ -e "$SESS/$secret" ] || reply '{"need":"login"}'
-  [ $((NOW - $(cat "$SESS/$secret"))) -lt $MONTH_LONG ] || {
-    rm -f "${SESS:?}/${secret:?}"
+  read_cookie
+  [ "${#SECRET}" = 64 ] && [ -e "$SESS/$SECRET" ] || reply '{"need":"login"}'
+  read -r since <"$SESS/$SECRET"
+  [ $((NOW - ${since:-0})) -lt $MONTH_LONG ] || {
+    rm -f "${SESS:?}/${SECRET:?}"
     reply '{"need":"login"}'
   }
   [ "$ACTION" != logout ] || {
-    rm -f "${SESS:?}/${secret:?}"
+    rm -f "${SESS:?}/${SECRET:?}"
     reply '{"need":"login"}' none 0
   }
 }
 
 sign_in() {
-  local from salt expected given secret
+  local from salt expected kind given secret
   WRONG="$SESS-wrong" # Each line is: address|wrong passwords|last one
   [ -e "$WRONG" ] || : >"$WRONG"
   from=$(printf %s "$REMOTE_ADDR" | tr -dc '0-9a-f.:')
   [ "$(wrong_passwords "$from")" -lt 10 ] ||
     reply '{"need":"login","error":"Too many wrong passwords. Try again in 15 minutes."}'
-  IFS='|' read -r salt expected <"$PASS"
-  given=$(printf '%s%s' "$salt" "$(only a-f0-9 "$PASSWORD")" | sha256sum | cut -c 1-64)
+  IFS='|' read -r salt expected kind <"$PASS"
+  PASSWORD=$(only a-f0-9 "$PASSWORD")
+  if [ "$kind" = slow ]; then
+    given=$(slow_hash "$salt$PASSWORD")
+  else
+    given=$(printf '%s' "$salt$PASSWORD" | sha256sum | cut -c 1-64)
+  fi
   [ "$given" = "$expected" ] || {
     count_password "$from" wrong
     sleep 2
     reply '{"need":"login","error":"Wrong password."}'
   }
   count_password "$from"
-  secret=$(LC_ALL=C tr -dc a-f0-9 </dev/urandom 2>/dev/null | head -c 64)
+  [ "$kind" = slow ] || save_slowly
+  secret=$(random a-f0-9 64)
   mkdir -p "$SESS"
   echo "$NOW" >"$SESS/$secret"
   reply '{"need":"reload"}' "$secret" $MONTH_LONG
+}
+
+# Older versions saved the password in a way that is easier to guess, so save it again.
+save_slowly() {
+  salt=$(random a-f0-9 32)
+  echo "$salt|$(slow_hash "$salt$PASSWORD")|slow" >"$PASS.new" && {
+    flush "$PASS"
+    mv "$PASS.new" "$PASS"
+  }
 }
 
 # From this address, in the last 15 minutes.

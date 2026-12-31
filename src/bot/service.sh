@@ -77,7 +77,7 @@ setup() {
   [ -n "$name" ] ||
     stop_setup 'Telegram did not accept that token, or the router cannot reach Telegram. Nothing changed.'
   [ -n "$TG_API" ] || /etc/init.d/guestbot stop >/dev/null 2>&1
-  secret=$(LC_ALL=C tr -dc 0-9 </dev/urandom 2>/dev/null | head -c 6)
+  secret=$(random 0-9 6)
   echo "Found @$name."
   echo
   echo "Now send this to @$name in Telegram, within 5 minutes:"

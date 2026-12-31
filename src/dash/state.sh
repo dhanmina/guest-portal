@@ -1,20 +1,15 @@
 # Collects everything the dashboard shows, and prints it as JSON.
 state() {
   # Read these once, because they are used many times below.
-  RADIO=$(radio)
+  RADIO=$(radio | grep '\.network=')
+  AIR=$(air_lines)
   HOSTS=$(hosts)
   hosts() { echo "$HOSTS"; }
   [ -e "$USE" ] && DATA=$USE || DATA=/dev/null
-  DAY=$(date +%Y%m%d)
-  MONTH=$(date +%Y%m)
 
   printf '{'
   basics_json
-  printf ',"guests":[%s]' "$(guests_json)"
-  printf ',"visits":[%s]' "$(visits_json)"
-  printf ',"past":[%s]' "$(past_json)"
-  printf ',"blocked":[%s]' "$(blocked_json)"
-  printf ',"locked":[%s]' "$(locked_json)"
+  people_json
   printf ',"nets":[%s]' "$(nets_json)"
   printf ',"air":[%s]' "$(air_json)"
   printf ',"waiting":[%s]' "$(waiting_json)"
@@ -25,18 +20,11 @@ state() {
 text_field() { printf '"%s":"%s",' "$1" "$2"; }
 number_field() { printf '"%s":%s,' "$1" "$2"; }
 
-# Names from the router first, then the ones I gave.
-all_names() {
-  hosts
-  cat "$D/names"
-}
-
 basics_json() {
   text_field error "$ERROR"
   text_field note "${NOTE# }"
   number_field demo "$DEMO"
-  number_field paused "$(paused && echo 1 || echo 0)"
-  number_field used "$(awk -F'|' -v day="$DAY" '$2 == day { bytes += $3 } END { printf "%.0f", bytes }' "$DATA")"
+  number_field slow "$(too_many && echo 1 || echo 0)"
   text_field speed "$(speed_now)"
   text_field wifi "$(wifi_now)"
   text_field turning "$(turning)"
@@ -48,164 +36,145 @@ basics_json() {
   printf '"master":"%s"' "$(saved master)"
 }
 
-guests_json() {
-  all_names | awk -F'|' -v now="$NOW" -v day="$DAY" -v month="$MONTH" -v online=" $(online) " '
+# Guests, visits, past guests, and devices that are blocked or out of tries. Reads each file once.
+people_json() {
+  awk -F'|' -v now="$NOW" -v day="$TODAY" -v month="$MONTH" -v online=" $(online) " \
+    -v wait="$WAIT" -v max="$MAX" '
+    function add(list, item) {
+      return list (list == "" ? "" : ",") "{" item "}"
+    }
+    function text(field, value) {
+      return "\"" field "\":\"" value "\","
+    }
+    function number(field, value) {
+      return sprintf("\"%s\":%d,", field, value)
+    }
+    function data_used(mac) {
+      return sprintf("\"today\":%.0f,\"month\":%.0f", today[mac], this_month[mac])
+    }
     file == "data" {
-      today[$1] = ($2 == day) ? $3 : 0
-      this_month[$1] = ($4 == month) ? $5 : 0
+      if ($2 == day) {
+        today[$1] = $3
+        total += $3
+      }
+      if ($4 == month) {
+        this_month[$1] = $5
+      }
       next
     }
+    # Names from the router come first, then the ones I gave.
     file == "names" {
       name[$1] = $2
       next
     }
     file == "visits" {
-      visit[$1] = $4
       code[$1] = $2
-      next
-    }
-    $2 > now {
-      printf "%s{", comma
-      printf "\"code\":\"%s\",", ($3 == "daily" ? $5 : code[$3])
-      printf "\"mac\":\"%s\",\"ends\":%d,\"via\":\"%s\",\"joined\":%d,", $1, $2, $3, $4
-      printf "\"online\":%d,", (index(online, " " $1 " ") ? 1 : 0)
-      printf "\"group\":\"%s\",\"name\":\"%s\",", visit[$3], name[$1]
-      printf "\"today\":%.0f,\"month\":%.0f}", today[$1], this_month[$1]
-      comma = ","
-    }
-  ' file=data "$DATA" file=names - file=visits "$D/visits" file=guests "$D/guests"
-}
-
-visits_json() {
-  awk -F'|' -v now="$NOW" '
-    file == "guests" {
-      if ($2 > now) {
-        count[$3]++
+      title[$1] = $4
+      if ($3 > now) {
+        open_visit[++open_count] = $0
       }
       next
     }
-    $3 > now {
-      printf "%s{", comma
-      printf "\"id\":\"%s\",\"code\":\"%s\",\"ends\":%d,\"name\":\"%s\",", $1, $2, $3, $4
-      printf "\"count\":%d,\"one\":%d,\"mac\":\"%s\"}", count[$1], $5, $6
-      comma = ","
-    }
-  ' file=guests "$D/guests" file=visits "$D/visits"
-}
-
-# Everyone who was here before, but not the ones who are online or blocked.
-past_json() {
-  all_names | awk -F'|' -v now="$NOW" -v day="$DAY" -v month="$MONTH" '
-    file == "data" {
-      today[$1] = ($2 == day) ? $3 : 0
-      this_month[$1] = ($4 == month) ? $5 : 0
-      next
-    }
-    file == "names" {
-      name[$1] = $2
-      next
-    }
     file == "guests" {
       if ($2 > now) {
-        skip[$1] = 1
+        is_here[$1] = 1
+        count[$3]++
+        guests = add(guests, text("code", $3 == "daily" ? $5 : code[$3]) text("mac", $1) \
+          number("ends", $2) text("via", $3) number("joined", $4) \
+          number("online", index(online, " " $1 " ") > 0) \
+          text("group", title[$3]) text("name", name[$1]) data_used($1))
       }
       next
     }
     file == "blocked" {
-      skip[$1] = 1
+      if ($1) {
+        is_blocked[$1] = 1
+        blocked = add(blocked, text("mac", $1) "\"name\":\"" name[$1] "\"")
+      }
       next
     }
-    !($1 in skip) {
-      printf "%s{", comma
-      printf "\"mac\":\"%s\",\"last\":%d,\"out\":%d,\"visits\":%d,", $1, $3, $4, $5
-      printf "\"group\":\"%s\",\"name\":\"%s\",", $7, name[$1]
-      printf "\"today\":%.0f,\"month\":%.0f}", today[$1], this_month[$1]
-      comma = ","
-    }
-  ' file=data "$DATA" file=names - file=guests "$D/guests" file=blocked "$D/blocked" file=seen "$D/seen"
-}
-
-blocked_json() {
-  all_names | awk -F'|' '
-    file == "names" {
-      name[$1] = $2
+    file == "fails" {
+      if ($2 >= max && now - $3 < wait) {
+        locked = add(locked, text("mac", $1) text("name", name[$1]) "\"wait\":" wait - now + $3)
+      }
       next
     }
-    $1 {
-      printf "%s{\"mac\":\"%s\",\"name\":\"%s\"}", comma, $1, name[$1]
-      comma = ","
+    # Everyone who was here before.
+    !($1 in is_here) && !($1 in is_blocked) {
+      past = add(past, text("mac", $1) number("last", $3) number("out", $4) number("visits", $5) \
+        text("group", $7) text("name", name[$1]) data_used($1))
     }
-  ' file=names - file=blocked "$D/blocked"
-}
-
-# Devices that have no tries left.
-locked_json() {
-  all_names | awk -F'|' -v now="$NOW" -v wait="$WAIT" -v max="$MAX" '
-    file == "names" {
-      name[$1] = $2
-      next
+    END {
+      for (i = 1; i <= open_count; i++) {
+        split(open_visit[i], visit, "|")
+        visits = add(visits, text("id", visit[1]) text("code", visit[2]) number("ends", visit[3]) \
+          text("name", visit[4]) number("count", count[visit[1]]) number("one", visit[5]) \
+          "\"mac\":\"" visit[6] "\"")
+      }
+      printf ",\"used\":%.0f,\"guests\":[%s],\"visits\":[%s]", total, guests, visits
+      printf ",\"past\":[%s],\"blocked\":[%s],\"locked\":[%s]", past, blocked, locked
     }
-    $2 >= max && now - $3 < wait {
-      printf "%s{\"mac\":\"%s\",\"name\":\"%s\",\"wait\":%d}", comma, $1, name[$1], wait - now + $3
-      comma = ","
-    }
-  ' file=names - file=fails "$FAILS"
+  ' file=data "$DATA" file=names - "$D/names" file=visits "$D/visits" file=guests "$D/guests" \
+    file=blocked "$D/blocked" file=fails "$FAILS" file=seen "$D/seen" <<HOSTS
+$HOSTS
+HOSTS
 }
 
 # My own networks, and which of my devices may join them.
 nets_json() {
-  local net locked comma="" connected mine
-  connected=" $(on_air | tr '\n' ' ') "
+  local net name locked comma="" connected mine
+  connected=" $(echo "$AIR" | awk -F'|' '$1 == "on" { printf "%s ", $3 }')"
   mine=$(my_mac)
   for net in main open; do
-    [ -n "$(net_ssid $net)" ] || continue
+    name=$(net_ssid $net)
+    [ -n "$name" ] || continue
     locked=0
     ! net_locked $net || locked=1
-    printf '%s{"id":"%s","name":"%s","locked":%s,' "$comma" $net "$(net_ssid $net | tr -d '"\\')" $locked
+    printf '%s{"id":"%s","name":"%s","locked":%s,' "$comma" $net "$(echo "$name" | tr -d '"\\')" $locked
     printf '"devices":[%s]}' "$([ $locked = 0 ] || net_devices_json $net)"
     comma=,
   done
 }
 
 net_devices_json() {
+  # Names have two fields, and the devices of this network only one.
   {
-    hosts | sed 's/^/name|/'
-    sed 's/^/name|/' "$D/devices"
-    sed 's/^/limit|/' "$D/limits"
-    net_macs "$1" | sed 's/^/device|/'
+    echo "$HOSTS"
+    cat "$D/devices"
+    net_macs "$1"
   } | awk -F'|' -v connected="$connected" -v mine="$mine" '
-    $1 == "name" {
-      name[$2] = $3
+    file == "limits" {
+      limit[$1] = $2
       next
     }
-    $1 == "limit" {
-      limit[$2] = $3
+    NF > 1 {
+      name[$1] = $2
       next
     }
-    $2 {
-      printf "%s{\"mac\":\"%s\",\"name\":\"%s\",\"limit\":%d,", comma, $2, name[$2], limit[$2]
-      printf "\"online\":%d,\"me\":%d}", (index(connected, " " $2 " ") ? 1 : 0), ($2 == mine)
+    $1 {
+      printf "%s{\"mac\":\"%s\",\"name\":\"%s\",\"limit\":%d,", comma, $1, name[$1], limit[$1]
+      printf "\"online\":%d,\"me\":%d}", (index(connected, " " $1 " ") ? 1 : 0), ($1 == mine)
       comma = ","
     }
-  '
+  ' file=limits "$D/limits" file=rest -
 }
 
 # Every Wi-Fi network that is on, and who is connected to it.
 air_json() {
   {
-    hosts | sed 's/^/name|/'
-    sed 's/^/name|/' "$D/devices"
-    air_lines
+    echo "$HOSTS"
+    cat "$D/devices"
+    echo "$AIR"
   } | awk -F'|' '
-    $1 == "name" {
-      name[$2] = $3
-      next
-    }
     $1 == "net" {
       if (!($2 in title)) {
         title[$2] = $3
         order[++count] = $2
       }
+      next
+    }
+    $1 != "on" {
+      name[$1] = $2
       next
     }
     !(($2, $3) in seen) {

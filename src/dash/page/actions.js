@@ -3,7 +3,7 @@ const ACTIONS = {
   // Home
   copy: () => copy(data.code),
   newcode: askNewCode,
-  unpause: () => send("alltries", { done: "Everyone has their tries back" }),
+  fullspeed: () => send("alltries", { done: "Everyone has their tries back" }),
   theme: switchTheme,
   // Guests
   newvisit: askNewVisit,

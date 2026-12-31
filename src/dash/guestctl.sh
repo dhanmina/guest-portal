@@ -74,8 +74,6 @@ look() {
   fi
 }
 
-random() { LC_ALL=C tr -dc "$1" </dev/urandom 2>/dev/null | head -c "$2"; }
-
 # Makes a QR for this device. Its number stays the same.
 knock() {
   local secret number tries=0
@@ -124,8 +122,6 @@ check_code() {
   if [ "$1" = "$(saved code)" ]; then
     HOW=daily
     ENDS=$MIDNIGHT
-  elif paused; then
-    return
   elif [ "$1" = "$(saved master)" ]; then
     HOW=master
     ENDS=$((NOW + WEEK))
@@ -139,6 +135,8 @@ check_code() {
 # A guest typed a code. Needs the device and the code.
 try_code() {
   local wrong tries_left
+  # Only a device that may try now has to queue.
+  is_blocked "$1" || [ "$(wrong_count "$1")" -ge "$MAX" ] || slow_down "$1"
   one_at_a_time
   MACS=$1
   if is_blocked "$1"; then
@@ -194,7 +192,7 @@ wrong_code() {
   [ "$wrong" -lt "$MAX" ] || count_lockout "$1"
   case $total in
     30) tell_once many ;;
-    $MANY) tell_once paused ;;
+    $MANY) tell_once slow ;;
   esac
   if [ "$wrong" -ge "$MAX" ]; then
     must_wait "$1"
@@ -266,12 +264,11 @@ tick() {
 
 # The clock can be wrong after a power cut, so never go back a day.
 new_day() {
-  local today last
-  today=$(date +%Y%m%d)
+  local last
   last=$(saved code.day)
-  [ "$today" -gt "${last:-0}" ] || return
+  [ "$TODAY" -gt "${last:-0}" ] || return
   new_daily_code
-  echo "$today" >"$D/code.day"
+  echo "$TODAY" >"$D/code.day"
   forget_tries
   rm -f "$FAILS.outs" "$TOLD" "$ALERTS.sets"
   rewrite "$D/notnow" '$3 > now - 7 * 86400'
@@ -293,15 +290,18 @@ end_what_is_over() {
 check_waiting() {
   local mac
   [ -s "$ALERTS" ] || return
-  for mac in $(awk -F'|' '$3 == "open" { print $1 }' "$ALERTS"); do
-    awk -F'|' -v mac="$mac" -v now="$NOW" '
-      $2 == mac && now - $3 < 300 {
-        found = 1
+  for mac in $(cat "$KNOCK" 2>/dev/null | awk -F'|' -v now="$NOW" '
+    file == "knock" {
+      if (now - $3 < 300) {
+        waiting[$2] = 1
       }
-      END {
-        exit !found
-      }
-    ' "$KNOCK" 2>/dev/null || alert_over "$mac" gone
+      next
+    }
+    $3 == "open" && !($1 in waiting) {
+      print $1
+    }
+  ' file=knock - file=alerts "$ALERTS"); do
+    alert_over "$mac" gone
   done
   rewrite "$ALERTS" 'now - $2 < 86400'
   ! grep -q '|open|[0-9]*|0|' "$ALERTS" || tell group
@@ -310,7 +310,7 @@ check_waiting() {
 # From 6 to 10 PM, tell me about visits that end tonight, if someone is here and it did not start today.
 warn_about_tonight() {
   local id
-  case "$(date +%H)" in
+  case "$HOUR" in
     18 | 19 | 20 | 21) ;;
     *) return ;;
   esac
@@ -422,7 +422,7 @@ use_settings() {
 }
 
 # The dashboard sends the password as hex, so save it the same way.
-hashed() { printf '%s%s' "$1" "$(printf %s "$2" | hexdump -v -e '1/1 "%02x"')" | sha256sum | cut -c 1-64; }
+hashed() { slow_hash "$1$(printf %s "$2" | hexdump -v -e '1/1 "%02x"')"; }
 
 set_password() {
   local first second salt
@@ -441,14 +441,25 @@ set_password() {
     return 1
   }
   salt=$(random a-f0-9 32)
-  echo "$salt|$(hashed "$salt" "$first")" >"$PASS"
+  echo "$salt|$(hashed "$salt" "$first")|slow" >"$PASS"
   rm -rf "$SESS" "$SESS-wrong"
   echo 'Dashboard password saved.'
+}
+
+# Everything the login page needs, in one go: result|was here before|their code
+# With a code, it tries that first. The page asks twice, so a guest counts as new for 5 minutes.
+page() {
+  if [ -n "$2" ]; then
+    echo "$(try_code "$1" "$2")|$(known "$1" 300)|$(own_code "$1")"
+  else
+    echo "$(look "$1")|$(known "$1")|$(own_code "$1")"
+  fi
 }
 
 start
 case "$1" in
   # Used by the login page
+  page) page "$2" "$3" ;;
   look) look "$2" ;;
   try) try_code "$2" "$3" ;;
   knock) knock "$2" ;;

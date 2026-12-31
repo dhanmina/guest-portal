@@ -2,29 +2,36 @@
 
 # Saves who signed in. The same code within 2 minutes is still the same visit.
 arrived() {
-  local mac visit_name
-  visit_name=$(visit "$HOW" name)
-  for mac in $(each_mac); do
-    rewrite "$D/seen" -v mac="$mac" -v how="$HOW" -v visit_name="$visit_name" '
-      $1 == mac {
-        if (now - $3 > 120 || $6 != how) {
-          $5 += 1
-        }
-        $3 = now
-        $6 = how
-        $7 = visit_name
-        found = 1
-      }
-      {
-        print
-      }
-      END {
-        if (!found) {
-          print mac, now, now, 0, 1, how, visit_name
+  rewrite "$D/seen" -v macs="$MACS" -v how="$HOW" -v visit_name="$(visit "$HOW" name)" '
+    BEGIN {
+      count = split(macs, mac, ",")
+      for (i = 1; i <= count; i++) {
+        if (mac[i] != "") {
+          is_new[mac[i]] = 1
         }
       }
-    '
-  done
+    }
+    index("," macs ",", "," $1 ",") {
+      if (now - $3 > 120 || $6 != how) {
+        $5 += 1
+      }
+      $3 = now
+      $6 = how
+      $7 = visit_name
+      delete is_new[$1]
+    }
+    {
+      print
+    }
+    END {
+      for (i = 1; i <= count; i++) {
+        if (mac[i] in is_new) {
+          print mac[i], now, now, 0, 1, how, visit_name
+          delete is_new[mac[i]]
+        }
+      }
+    }
+  '
 }
 
 # These devices signed out. Without an argument, the ones in MACS.
@@ -47,7 +54,7 @@ USE=${GUEST_DIR:-/tmp}/guest-use
 count_data() {
   [ -e "$USE" ] || cat "$D/use" >"$USE" 2>/dev/null || : >"$USE"
   counters >"$USE.now"
-  macs_of_ips | awk -F'|' -v OFS='|' -v day="$(date +%Y%m%d)" -v month="$(date +%Y%m)" '
+  macs_of_ips | awk -F'|' -v OFS='|' -v day="$TODAY" -v month="$MONTH" '
     file == "addresses" {
       mac[$1] = $2
       next
@@ -74,6 +81,6 @@ count_data() {
       }
     }
   ' file=addresses - file=counters "$USE.now" file=use "$USE" >"$USE.new" && mv "$USE.new" "$USE"
-  [ "$(date +%M)" = 00 ] && cp "$USE" "$D/use"
+  [ "$MINUTE" = 00 ] && cp "$USE" "$D/use"
   return 0
 }

@@ -1,6 +1,12 @@
 #!/bin/sh
 # Made by build.sh. Change the files in src/dash/ and src/guests/ instead.
 @@SETTINGS@@
+# The firewall keeps guests away from here. If it ever does not, this does.
+case "${REMOTE_ADDR#::ffff:}" in "${GUEST_IP%.*}".*)
+  printf 'Status: 403 Forbidden\r\nContent-Type: text/plain\r\n\r\n'
+  exit 0
+  ;;
+esac
 @@ENV@@
 @@GUESTS@@
 @@STATE@@
@@ -89,13 +95,14 @@ json_header() {
 
 # A short check. The answer only changes when something on the dashboard changes.
 peek() {
-  local mark
+  local mark uptime
   mark=$({
     cat "$D/guests" "$FAILS" "$D/blocked" "$D/visits" "$D/names" "$D/devices" "$D/limits" "$D/code" "$KNOCK"
     on_air | sort
-  } 2>/dev/null | sha256sum | cut -c 1-16)
+  } 2>/dev/null | sha256sum)
+  read -r uptime _ </proc/uptime
   json_header
-  printf '\r\n{"mark":"%s","at":%s,"use":{%s}}\n' "$mark" "$(cut -d ' ' -f 1 /proc/uptime)" "$(traffic_json)"
+  printf '\r\n{"mark":"%.16s","at":%s,"use":{%s}}\n' "$mark" "$uptime" "$(traffic_json)"
 }
 
 [ "$DEMO" = 0 ] || [ -e "$D/code" ] || seed
@@ -107,7 +114,7 @@ if [ "$REQUEST_METHOD" = POST ]; then
     peek
     exit 0
   fi
-  clean_fields
+  [ -z "$ACTION" ] || clean_fields
   one_at_a_time
   if [ "$ACTION" = demo ] && [ "$DEMO" = 1 ]; then
     seed

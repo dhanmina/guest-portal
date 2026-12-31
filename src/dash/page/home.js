@@ -9,7 +9,7 @@ function drawHome() {
     data.code.split("").map((digit) => make("span", digit)),
   );
   byId("code-left").textContent = `${hoursAndMinutes(data.midnight - data.now)} left`;
-  byId("paused").hidden = !data.paused;
+  byId("slow").hidden = !data.slow;
   byId("used").hidden = data.used < 5e5;
   byId("used").textContent = `All guests used ${sizeOf(data.used)} today.`;
   drawConnected();
@@ -43,7 +43,8 @@ function whoIsOn(net) {
   if (net.id !== "guest") {
     return { names: net.on.map((device) => device.name || "Unknown device"), withoutCode: 0 };
   }
-  const signedIn = data.guests.filter((guest) => net.on.some((device) => device.mac === guest.mac));
+  const connected = new Set(net.on.map((device) => device.mac));
+  const signedIn = data.guests.filter((guest) => connected.has(guest.mac));
   return { names: signedIn.map(titleOf), withoutCode: net.on.length - signedIn.length };
 }
 

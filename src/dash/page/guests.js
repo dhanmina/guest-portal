@@ -11,9 +11,12 @@ let showAllPast = false;
 
 function drawGuests() {
   const guests = data.guests.slice().sort((a, b) => b.online - a.online || b.joined - a.joined);
+  const groups = groupByWay(guests);
   const cards = [
-    ...data.visits.map((visit) => visitCard(visit, guests)),
-    ...OTHER_WAYS_IN.map(([way, title]) => otherCard(way, title, guests)).filter(Boolean),
+    ...data.visits.map((visit) => visitCard(visit, groups[visit.id] || [])),
+    ...OTHER_WAYS_IN.filter(([way]) => groups[way]).map(([way, title]) =>
+      otherCard(way, title, groups[way]),
+    ),
   ];
   if (!cards.length) cards.push(nobodyCard());
   byId("count").textContent = `${guests.length === 1 ? "Guest" : "Guests"} (${guests.length})`;
@@ -28,13 +31,25 @@ function drawGuests() {
   countDown();
 }
 
+// Puts guests who came in the same way together: by the id of their visit, or as in OTHER_WAYS_IN.
+function groupByWay(guests) {
+  const visits = new Set(data.visits.map((visit) => visit.id));
+  const groups = {};
+  guests.forEach((guest) => {
+    const isOver = guest.via.startsWith("v") && !visits.has(guest.via);
+    const way = isOver ? "ended" : guest.via;
+    (groups[way] = groups[way] || []).push(guest);
+  });
+  return groups;
+}
+
 function visitCard(visit, guests) {
   const started = shortDay(+visit.id.slice(1)).split(", ")[1];
   const ends = hasNoEnd(visit.ends) ? ", no end date" : ` until ${untilWhen(visit.ends)}`;
   return card({
     key: visit.id,
     head: cardHead(visit.name, visit.code, [`From ${started}${ends}`, visitNote(visit)]),
-    guests: guests.filter((guest) => guest.via === visit.id),
+    guests,
     row: (guest) => guestRow(guest, visit),
     buttons: visitButtons(visit),
   });
@@ -59,15 +74,10 @@ function visitButtons(visit) {
 
 // Guests who did not use the code of a visit that is here now.
 function otherCard(way, title, guests) {
-  const found = guests.filter((guest) => {
-    if (way !== "ended") return guest.via === way;
-    return guest.via.startsWith("v") && !data.visits.some((visit) => visit.id === guest.via);
-  });
-  if (!found.length) return null;
   return card({
     key: way,
     head: cardHead(title, way === "daily" ? data.code : "", []),
-    guests: found,
+    guests,
     row: (guest) => {
       const isOlder = way === "daily" && guest.code && guest.code !== data.code;
       return guestRow(guest, null, isOlder ? `Older code ${guest.code}` : "");

@@ -19,28 +19,31 @@ case "$INPUT" in
   waiting) plain "$(/usr/bin/guestctl inside "$MAC")" ;;
   in) [ "$(/usr/bin/guestctl inside "$MAC")" = in ] && LET=yes && OWN=$(/usr/bin/guestctl mycode "$MAC") ;;
 esac
+[ "$STATE" = check ] || CODE=""
+IFS='|' read -r RESULT BEFORE THEIR_CODE <<ANSWER
+$(/usr/bin/guestctl page "$MAC" "$CODE")
+ANSWER
 if [ "$STATE" = check ]; then
-  RESULT=$(/usr/bin/guestctl try "$MAC" "$CODE")
   STATE=${RESULT% *}
-  if [ "$STATE" = connected ]; then
-    OWN=$(/usr/bin/guestctl mycode "$MAC")
-    KNOWN=$(/usr/bin/guestctl known "$MAC" 300)
-  else sleep 2; fi # The page asks twice, so it counts as new for 5 minutes.
-else
-  RESULT=$(/usr/bin/guestctl look "$MAC")
-  [ "${RESULT% *}" = enter ] || STATE=${RESULT% *}
-  [ "$STATE" = here ] && {
-    STATE=connected
-    HERE=yes
-    OWN=$(/usr/bin/guestctl mycode "$MAC")
-  }
+  [ "$STATE" = connected ] || sleep 2
+elif [ "${RESULT% *}" = here ]; then
+  STATE=connected
+  HERE=yes
+elif [ "${RESULT% *}" != enter ]; then
+  STATE=${RESULT% *}
 fi
 TRIES=${RESULT#* }
-[ "$STATE" = enter ] && KNOWN=$(/usr/bin/guestctl known "$MAC")
-[ "$STATE" = blocked ] && {
-  WAIT=$TRIES
-  TRIES=0
-}
+case "$STATE" in
+  enter) KNOWN=$BEFORE ;;
+  connected)
+    OWN=$THEIR_CODE
+    [ "$HERE" = yes ] || KNOWN=$BEFORE
+    ;;
+  blocked)
+    WAIT=$TRIES
+    TRIES=0
+    ;;
+esac
 
 [ -n "$RESULT" ] || {
   STATE=wrong

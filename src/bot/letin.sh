@@ -4,11 +4,7 @@
 find_waiting() {
   local found
   MAC=$(real_mac "$1")
-  found=$(awk -F'|' -v mac="${MAC:-x}" -v now="$NOW" '
-    $2 == mac && now - $3 < 300 {
-      print $4 "|" $1
-    }
-  ' "$KNOCK" 2>/dev/null)
+  found=$(qr_of "$MAC")
   NUMBER=${found%%|*}
   LET=${found#*|}
   [ -n "$LET" ] || {
@@ -132,18 +128,25 @@ saved_list() {
 
 # Finds which of them are still waiting. LISTED_MACS has all of them, WAITING_MACS the rest.
 find_still_waiting() {
-  local mac
   LISTED_MACS=$(saved_list "$1")
-  WAITING_MACS=""
-  for mac in $LISTED_MACS; do
-    ! grep -qx "$mac" "$D/blocked" || continue
-    WAITING_MACS="$WAITING_MACS$(awk -F'|' -v mac="$mac" -v now="$NOW" '
-      $2 == mac && now - $3 < 300 {
-        print " " mac
+  WAITING_MACS=$(cat "$KNOCK" 2>/dev/null | awk -F'|' -v listed="$LISTED_MACS" -v now="$NOW" '
+    file == "blocked" {
+      blocked[$1] = 1
+      next
+    }
+    now - $3 < 300 {
+      waiting[$2] = 1
+    }
+    END {
+      count = split(listed, mac, " ")
+      for (i = 1; i <= count; i++) {
+        if ((mac[i] in waiting) && !(mac[i] in blocked)) {
+          printf "%s%s", space, mac[i]
+          space = " "
+        }
       }
-    ' "$KNOCK" 2>/dev/null)"
-  done
-  WAITING_MACS=${WAITING_MACS# }
+    }
+  ' file=blocked "$D/blocked" file=knock -)
   [ -n "$WAITING_MACS" ] || {
     echo 'They are not waiting anymore. Ask them to tap the QR again.'
     back m
@@ -204,7 +207,8 @@ let_all_in() {
   OPEN=""
   HOLD=1 # One update when everyone is in, not one for each device.
   for mac in $WAITING_MACS; do
-    LET=$(awk -F'|' -v mac="$mac" '$2 == mac { print $1 }' "$KNOCK")
+    LET=$(qr_of "$mac")
+    LET=${LET#*|}
     TO=${id:-new}
     [ -z "$id" ] || NAME=""
     ACTION=letin

@@ -6,18 +6,17 @@ SESS=${GUEST_DIR:-/tmp}/guest-dash-sessions
 PASS=$D/dash-password
 DEMO=0
 
-online() {
+# Everything the router knows about the devices on the guest Wi-Fi.
+guest_stations() {
   for port in "/sys/class/net/$GUEST_IF"/brif/*; do
     iw dev "${port##*/}" station dump 2>/dev/null
-  done | awk '/^Station/ { printf "%s ", $2 }'
+  done
 }
 
+online() { guest_stations | awk '/^Station/ { printf "%s ", $2 }'; }
+
 # How much each guest received and sent since it connected. The page makes a speed of it.
-traffic() {
-  for port in "/sys/class/net/$GUEST_IF"/brif/*; do
-    iw dev "${port##*/}" station dump 2>/dev/null
-  done | traffic_lines
-}
+traffic() { guest_stations | traffic_lines; }
 
 hosts() {
   [ -e /tmp/dhcp.leases ] && awk '
@@ -70,9 +69,9 @@ counters() {
   '
 }
 
-# Matches each IP address to a device.
-macs_of_ips() {
-  ip neigh show dev "$GUEST_IF" 2>/dev/null | awk '
+# Matches each IP address to a device. These devices are connected now, on all networks or on one.
+neighbors() {
+  ip neigh show ${1:+dev "$1"} 2>/dev/null | awk '
     {
       for (i = 2; i < NF; i++) {
         if ($i == "lladdr") {
@@ -81,7 +80,15 @@ macs_of_ips() {
       }
     }
   '
-  [ -e /tmp/dhcp.leases ] && awk '{ print $3 "|" $2 }' /tmp/dhcp.leases
+}
+
+# And these got their address from the router.
+leases() { [ -e /tmp/dhcp.leases ] && awk '{ print $3 "|" $2 }' /tmp/dhcp.leases; }
+
+# The last line of an address counts.
+macs_of_ips() {
+  neighbors "$GUEST_IF"
+  leases
 }
 
 # Turn the guest Wi-Fi on or off.
@@ -89,7 +96,18 @@ BUSY=/tmp/guest-wifi-busy
 FAILED=/tmp/guest-wifi-failed
 # Reads the Wi-Fi settings, or a saved copy to be faster.
 radio() { [ -n "$RADIO" ] && echo "$RADIO" || uci show wireless 2>/dev/null; }
-guest_wifi() { radio | sed -n "s/^\(wireless\..*\)\.network='$GUEST_NET'$/\1/p"; }
+
+# The parts of the Wi-Fi settings that belong to this network.
+parts_of() {
+  local line
+  while IFS= read -r line; do
+    case "$line" in *".network='$1'") echo "${line%.network=*}" ;; esac
+  done <<PARTS
+$(radio)
+PARTS
+}
+
+guest_wifi() { parts_of "$GUEST_NET"; }
 
 wifi_now() {
   local part state=""
@@ -182,22 +200,28 @@ wifi_go() {
 
 # Which of my devices can join the home Wi-Fi.
 net_parts() {
-  local network
   case "$1" in
-    main) network=$HOME_NET ;;
-    open) network=${SECOND_NET:-none} ;;
-    *) return ;;
+    main) parts_of "$HOME_NET" ;;
+    open) parts_of "${SECOND_NET:-none}" ;;
   esac
-  radio | sed -n "s/^\(wireless\..*\)\.network='$network'$/\1/p"
 }
 
-net_first() { net_parts "$1" | head -n 1; }
+net_first() {
+  local part
+  read -r part <<PARTS
+$(net_parts "$1")
+PARTS
+  echo "$part"
+}
+
 net_ssid() { uci -q get "$(net_first "$1").ssid"; }
 net_locked() { [ "$(uci -q get "$(net_first "$1").macfilter")" = allow ]; }
 net_macs() { uci -q get "$(net_first "$1").maclist" | tr ' ' '\n' | tr 'A-F' 'a-f'; }
 
+radios() { iw dev | awk '$1 == "Interface" { print $2 }'; }
+
 on_air() {
-  for radio in $(iw dev | awk '$1 == "Interface" { print $2 }'); do
+  for radio in $(radios); do
     iw dev "$radio" station dump
   done 2>/dev/null | awk '/^Station/ { print $2 }'
 }
@@ -208,9 +232,14 @@ air_lines() {
   home=$(net_ssid main)
   second=$(net_ssid open)
   guest=$(uci -q get "$(guest_wifi | head -n 1).ssid")
-  for radio in $(iw dev | awk '$1 == "Interface" { print $2 }'); do
-    name=$(iw dev "$radio" info | sed -n 's/^[[:space:]]*ssid //p')
-    [ -n "$name" ] || continue
+  iw dev 2>/dev/null | awk '
+    $1 == "Interface" {
+      radio = $2
+    }
+    sub(/^[ \t]*ssid /, "") {
+      print radio "|" $0
+    }
+  ' | while IFS='|' read -r radio name; do
     case "$name" in
       "$home") id=main ;;
       "$second") id=open ;;
@@ -223,23 +252,13 @@ air_lines() {
 }
 
 my_mac() {
-  [ -n "$REMOTE_ADDR" ] && macs_everywhere | awk -F'|' -v a="$REMOTE_ADDR" '
+  [ -n "$REMOTE_ADDR" ] && {
+    leases
+    neighbors
+  } | awk -F'|' -v a="$REMOTE_ADDR" '
     $1 == a {
       print $2
       exit
-    }
-  '
-}
-
-macs_everywhere() {
-  [ -e /tmp/dhcp.leases ] && awk '{ print $3 "|" $2 }' /tmp/dhcp.leases
-  ip neigh show 2>/dev/null | awk '
-    {
-      for (i = 2; i < NF; i++) {
-        if ($i == "lladdr") {
-          print $1 "|" $(i + 1)
-        }
-      }
     }
   '
 }
@@ -275,7 +294,7 @@ devices_go() {
     for item in $list; do uci add_list "$part.maclist=$item"; done
   done
   if reload_wifi all_and_me_back 35; then
-    [ "$change" != drop ] || disconnect "$mac" 1000 $(iw dev | awk '$1 == "Interface" { print $2 }')
+    [ "$change" != drop ] || disconnect "$mac" 1000 $(radios)
   else
     # A network or my device did not come back, so undo the change.
     put_wifi_back devices

@@ -2,18 +2,21 @@
 
 # Gets one detail of a visit, for example: visit "$ID" name
 visit() {
-  local field
-  case "$2" in
-    id) field=1 ;;
-    code) field=2 ;;
-    ends) field=3 ;;
-    name) field=4 ;;
-    one_device) field=5 ;;
-    device) field=6 ;;
-    earlier) field=7 ;;
-    lost) field=8 ;;
-  esac
-  awk -F'|' -v id="$1" -v field="$field" '$1 == id { print $field }' "$D/visits"
+  local id code ends name one_device device earlier lost
+  while IFS='|' read -r id code ends name one_device device earlier lost || [ -n "$id" ]; do
+    [ "$id" = "$1" ] || continue
+    case "$2" in
+      id) echo "$id" ;;
+      code) echo "$code" ;;
+      ends) echo "$ends" ;;
+      name) echo "$name" ;;
+      one_device) echo "$one_device" ;;
+      device) echo "$device" ;;
+      earlier) echo "$earlier" ;;
+      lost) echo "$lost" ;;
+    esac
+    return
+  done <"$D/visits"
 }
 
 one_device() { [ "$(visit "$1" one_device)" = 1 ]; }
@@ -143,11 +146,12 @@ done_with() {
   return 1
 }
 
-# The code this device is using now.
+# The code this device is using now. Only for 15 minutes after it joined, because someone
+# could copy its Wi-Fi address later to see the code.
 own_code() {
   awk -F'|' -v mac="$1" -v now="$NOW" '
     file == "guests" {
-      if ($1 == mac && $2 > now) {
+      if ($1 == mac && $2 > now && now - $4 < 900) {
         id = $3
       }
       next

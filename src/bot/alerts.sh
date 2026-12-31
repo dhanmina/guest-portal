@@ -1,5 +1,5 @@
 # The messages that the bot sends by itself.
-# Send one kind of message: group, outs, many, paused or ends.
+# Send one kind of message: group, outs, many, slow or ends.
 notify() {
   local text try
   trap '' HUP
@@ -33,10 +33,10 @@ news() {
         "All codes still work."
       row 'Ignore|z|Menu|m'
       ;;
-    paused)
+    slow)
       echo '<b>Someone is guessing codes</b>'
-      echo "$MANY wrong codes today. The master and visit codes do not work until midnight." \
-        "The daily code does, and people who are online stay online."
+      echo "$MANY wrong codes today. Until midnight, codes from new devices take a few seconds longer to check." \
+        "All codes still work, and people who are online stay online."
       row 'Give tries back|x|Menu|m'
       ;;
     ends) ends_tonight "$2" ;;

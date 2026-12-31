@@ -11,14 +11,12 @@
 
 umask 077
 
-NOW=$(date '+%s %H:%M:%S')
-clock=${NOW#* }
-NOW=${NOW% *}
-hours=${clock%%:*}
-seconds=${clock##*:}
-minutes=${clock#*:}
-minutes=${minutes%:*}
-MIDNIGHT=$((NOW - ${hours#0} * 3600 - ${minutes#0} * 60 - ${seconds#0} + 86400))
+# Read the clock once, so everything below agrees on the time and the day.
+IFS=' :' read -r NOW HOUR MINUTE SECOND TODAY <<CLOCK
+$(date '+%s %H:%M:%S %Y%m%d')
+CLOCK
+MONTH=${TODAY%??}
+MIDNIGHT=$((NOW - ${HOUR#0} * 3600 - ${MINUTE#0} * 60 - ${SECOND#0} + 86400))
 WEEK=604800
 FOREVER=2147400000 # Means the visit has no end date.
 
@@ -35,7 +33,31 @@ one_at_a_time() {
   flock 9
 }
 
-saved() { cat "$D/$1" 2>/dev/null; }
+# Needs the characters to pick from, and how many.
+random() { LC_ALL=C tr -dc "$1" </dev/urandom 2>/dev/null | head -c "$2"; }
+
+# Repeats the text until it is 8 MB, so guessing a password from a stolen file takes very long.
+slow_hash() {
+  echo "$1" | awk '
+    {
+      while (length($0) < 65536) {
+        $0 = $0 $0
+      }
+      for (i = 0; i < 128; i++) {
+        printf "%s", $0
+      }
+    }
+  ' | sha256sum | cut -c 1-64
+}
+
+# The first line of a file, or nothing. It starts no other program.
+first_line() {
+  local line=""
+  [ ! -r "$1" ] || read -r line <"$1"
+  [ -z "$line" ] || echo "$line"
+}
+
+saved() { first_line "$D/$1"; }
 
 # Finish saving first, or a power cut could lose the file.
 flush() {

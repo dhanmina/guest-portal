@@ -84,8 +84,8 @@ function celebrate() {
 
 function celebrateNewGuest() {
   const macs = data.guests.map((guest) => guest.mac);
-  if (guestsBefore && macs.some((mac) => !guestsBefore.includes(mac))) celebrate();
-  guestsBefore = macs;
+  if (guestsBefore && macs.some((mac) => !guestsBefore.has(mac))) celebrate();
+  guestsBefore = new Set(macs);
 }
 
 function startRobot() {

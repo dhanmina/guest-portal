@@ -18,6 +18,16 @@ waiting() {
   awk -F'|' -v now="$NOW" 'now - $3 < 300 { print $4 "|" $1 }' "$KNOCK" 2>/dev/null
 }
 
+# The QR this device is showing now, as: number|secret
+qr_of() {
+  awk -F'|' -v mac="$1" -v now="$NOW" '
+    mac != "" && $2 == mac && now - $3 < 300 {
+      print $4 "|" $1
+      exit
+    }
+  ' "$KNOCK" 2>/dev/null
+}
+
 # The device that shows the QR in LET.
 knocked() {
   awk -F'|' -v secret="$LET" -v now="$NOW" '
@@ -61,7 +71,7 @@ tell() {
 # Sends a message only once a day.
 tell_once() {
   local today
-  today="$*|$(date +%Y%m%d)"
+  today="$*|$TODAY"
   grep -qxF "$today" "$TOLD" 2>/dev/null && return 0
   echo "$today" >>"$TOLD"
   tell "$@"

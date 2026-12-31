@@ -94,9 +94,9 @@ visits() {
 }
 
 tries_command() {
-  local count was_paused=0
+  local count was_slow=0
   count=$(locked_out)
-  ! paused || was_paused=1
+  ! too_many || was_slow=1
   ACTION=alltries
   act
   case "$count" in
@@ -104,7 +104,7 @@ tries_command() {
     1) echo '1 device can try again.' ;;
     *) echo "$count devices can try again." ;;
   esac
-  [ $was_paused = 0 ] || echo 'Master and visit codes work again.'
+  [ $was_slow = 0 ] || echo 'Codes are checked at full speed again.'
 }
 
 visit_command() {

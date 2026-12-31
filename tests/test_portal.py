@@ -1,6 +1,6 @@
 """Tests for the guest portal. They use an empty folder and a pretend Telegram."""
 
-import json, os, re, shutil, subprocess, tempfile, time, unittest, xml.dom.minidom
+import hashlib, json, os, re, shutil, subprocess, tempfile, time, unittest, xml.dom.minidom
 from pathlib import Path
 from telegram import Telegram, TOKEN
 
@@ -103,11 +103,36 @@ class SignIn(Case):
         s.older("guest-fails-list", 2, 901)
         s.assertEqual(s.ctl("try", mac(1), "482913"), "connected 5")
 
-    def test_master_pauses_after_100(s):
+    def test_new_devices_queue_after_100_wrong_codes(s):
+        os.remove(os.path.join(s.bin, "sleep"))
+        s.program("sleep", '#!/bin/sh\necho "$1" >>"$GUEST_DIR/slept"\nexec /bin/sleep 0.3\n')
         s.write("master", "705216\n")
-        s.write("guest-fails-list.total", "100\n")
-        s.assertEqual(s.ctl("try", mac(1), "705216"), "wrong 4")
-        s.assertEqual(s.ctl("try", mac(1), "482913"), "connected 4")
+        s.write("guest-fails-list.total", "99\n")
+        s.assertEqual(s.ctl("try", mac(1), "000000"), "wrong 4")
+        s.assertEqual(s.read("slept"), "")
+        start = time.time()
+        tries = [
+            subprocess.Popen(
+                [os.path.join(s.bin, "guestctl"), "try", mac(n), "000000"],
+                env=s.env,
+                stdout=subprocess.DEVNULL,
+            )
+            for n in range(2, 6)
+        ]
+        for one in tries:
+            one.wait()
+        s.assertGreater(time.time() - start, 1.2)  # One after the other.
+        s.assertEqual(s.read("slept"), "5\n" * 4)
+        s.assertEqual(s.ctl("try", mac(1), "705216"), "connected 4")  # All codes still work.
+        s.assertEqual(s.read("slept"), "5\n" * 5)
+        s.assertEqual(s.ctl("try", mac(1), "482913"), "connected 4")  # It was here before.
+        s.assertEqual(s.read("slept"), "5\n" * 5)
+
+    def test_code_shows_only_after_joining(s):
+        s.ctl("try", mac(1), "482913")
+        s.assertEqual(s.ctl("page", mac(1)), "here 5|yes|" + s.ctl("mycode", mac(1)))
+        s.older("guests", 3, 901)
+        s.assertEqual(s.ctl("page", mac(1)), "here 5|yes|")
 
     def test_visit_ends_for_everyone_and_code_expires(s):
         c = s.visit("Miller")
@@ -278,7 +303,7 @@ class Dashboard(Case):
         ):
             s.program(name, "#!/bin/sh\n%s\n" % text)
 
-    def post(s, body, cookie=True):
+    def post(s, body, cookie=True, address="192.168.1.50", raw=False):
         r = subprocess.run(
             [BUSYBOX, "sh", os.path.join(DIST, "router", "dashboard")],
             input=body,
@@ -286,19 +311,67 @@ class Dashboard(Case):
                 s.env,
                 REQUEST_METHOD="POST",
                 CONTENT_LENGTH=str(len(body)),
-                REMOTE_ADDR="192.168.1.50",
-                HTTP_COOKIE="x=1; guestdash=" + s.key if cookie else "",
+                REMOTE_ADDR=address,
+                HTTP_COOKIE="x=1; guestdash=" + s.key if cookie is True else cookie or "",
             ),
             capture_output=True,
             text=True,
         )
         s.assertEqual(r.stderr, "")
+        if raw:
+            return r.stdout
         return json.loads(r.stdout.replace("\r", "").split("\n\n", 1)[1])
+
+    def test_guests_never_reach_it(s):
+        for address in ("192.168.50.77", "::ffff:192.168.50.77"):
+            for body in ("action=", "action=login&pw=00"):
+                answer = s.post(body, address=address, raw=True)
+                s.assertTrue(answer.startswith("Status: 403"), answer)
+                s.assertNotIn("{", answer)
+
+    def test_password_is_saved_again_in_the_slow_way(s):
+        word = "blue lamp".encode().hex()
+        s.write("dash-password", "ab|" + hashlib.sha256(("ab" + word).encode()).hexdigest() + "\n")
+        s.assertEqual(s.post("action=login&pw=00")["error"], "Wrong password.")
+        s.assertEqual(s.read("dash-password").count("|"), 1)
+        s.assertEqual(s.post("action=login&pw=" + word), {"need": "reload"})
+        salt, saved, kind = s.read("dash-password").strip().split("|")
+        text = salt + word
+        while len(text) < 65536:
+            text += text
+        s.assertEqual((saved, kind), (hashlib.sha256((text * 128).encode()).hexdigest(), "slow"))
+        s.assertEqual(s.post("action=login&pw=" + word), {"need": "reload"})
+        s.assertEqual(s.post("action=login&pw=00")["error"], "Wrong password.")
 
     def test_needs_password(s):
         s.assertEqual(s.post("action=", False), {"need": "login"})
         s.assertEqual(s.post("action=peek", False), {"need": "login"})
         s.assertEqual(s.post("action=login&pw=00")["error"], "Wrong password.")
+
+    def test_only_the_right_cookie_opens_it(s):
+        ask = lambda cookie: s.post("action=peek", cookie=cookie)
+        for good in ("guestdash=" + s.key, "a=b; guestdash=" + s.key + "; c=d"):
+            s.assertIn("mark", ask(good))
+        for bad in ("guestdash=" + "b" * 64, "guestdash=" + s.key[1:], "guestdash=../code", "x=1"):
+            s.assertEqual(ask(bad), {"need": "login"})
+        s.write("guest-dash-sessions/" + s.key, str(s.now - 31 * 86400))
+        s.assertEqual(ask("guestdash=" + s.key), {"need": "login"})
+        s.assertFalse(os.path.exists(os.path.join(s.dir, "guest-dash-sessions", s.key)))
+
+    def test_a_group_has_one_line_each_in_the_history(s):
+        old = s.now - 9000
+        s.write("seen", "".join(f"{mac(n)}|{old}|{old}|{old}|2|daily|\n" for n in (1, 2, 3)))
+        s.write("guests", f"{mac(4)}|{s.now + 9000}|daily|{old}|482913\n")
+        s.post("action=move&to=new&name=Baker&value=1&macs=" + ",".join(map(mac, (1, 3, 4))))
+        s.assertEqual(
+            [(r[0], r[4], r[6]) for r in s.rows("seen")],
+            [
+                (mac(1), "3", "Baker"),
+                (mac(2), "2", ""),
+                (mac(3), "3", "Baker"),
+                (mac(4), "1", "Baker"),
+            ],
+        )
 
     def test_visit_with_a_difficult_name(s):
         d = s.post("action=newvisit&name=Pat+O%27Neil%3Cb%3E%22&value=05&open=&one=1")

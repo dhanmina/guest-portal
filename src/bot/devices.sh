@@ -55,7 +55,7 @@ device_screen() {
 
 data_today() {
   [ -e "$USE" ] || return
-  awk -F'|' -v mac="$MACS" -v day="$(date +%Y%m%d)" '
+  awk -F'|' -v mac="$MACS" -v day="$TODAY" '
     $1 == mac {
       bytes = ($2 == day) ? $3 : 0
       if (bytes >= 1e9) {

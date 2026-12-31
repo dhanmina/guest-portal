@@ -1,6 +1,7 @@
 # The codes, and what happens after too many wrong ones.
 WAIT=$LOCKOUT # How long a device waits after too many wrong codes.
-MANY=100      # After this many wrong codes in a day, the master code stops until midnight.
+MANY=100      # After this many wrong codes in a day, new devices are checked slowly until midnight.
+SLOW=5        # Then they go one after the other, this many seconds apart.
 
 six_digits() {
   case "$1" in
@@ -21,7 +22,7 @@ taken() {
 # Puts a code that was never used in CODE.
 pick_code() {
   while :; do
-    CODE=$(LC_ALL=C tr -dc 0-9 </dev/urandom 2>/dev/null | head -c 6)
+    CODE=$(random 0-9 6)
     taken "$CODE" || break
   done
 }
@@ -38,7 +39,20 @@ new_daily_code() {
   return 0
 }
 
-paused() { [ "$(cat "$FAILS.total" 2>/dev/null || echo 0)" -ge "$MANY" ]; }
+too_many() {
+  local total
+  total=$(first_line "$FAILS.total")
+  [ "${total:-0}" -ge "$MANY" ]
+}
+
+# Nobody can guess fast with many devices at once. Devices that were here before do not wait.
+slow_down() {
+  too_many && [ -z "$(known "$1")" ] || return 0
+  (
+    flock 8
+    sleep "$SLOW"
+  ) 8>"$LOCK-slow"
+}
 
 forget_tries() {
   : >"$FAILS"

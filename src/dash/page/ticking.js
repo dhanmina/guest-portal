@@ -21,9 +21,9 @@ function tickAll(guests) {
 
 // Devices that are gone cannot stay ticked.
 function forgetGoneTicks() {
-  const guests = data.guests.concat(data.past);
+  const macs = new Set(data.guests.concat(data.past).map((guest) => guest.mac));
   Object.keys(ticked).forEach((mac) => {
-    if (!guests.some((guest) => guest.mac === mac)) delete ticked[mac];
+    if (!macs.has(mac)) delete ticked[mac];
   });
 }
 

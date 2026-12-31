@@ -118,7 +118,7 @@ main_menu() {
   row 'New visit|k|Message to send|s:daily'
   [ "$blocked" = 0 ] && row "$mute" || row "Blocked ($blocked)|p|$mute"
   row 'New code|N|Refresh|m'
-  if paused || [ "$(locked_out)" -gt 0 ]; then row 'Give tries back|x'; fi
+  if too_many || [ "$(locked_out)" -gt 0 ]; then row 'Give tries back|x'; fi
 }
 
 let_in_buttons() {

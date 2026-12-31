@@ -1,4 +1,10 @@
 # Only for the preview. It has fake codes and never lets anyone online.
+# The firewall keeps guests away from here. If it ever does not, this does.
+case "${REMOTE_ADDR#::ffff:}" in "${GUEST_IP%.*}".*)
+  printf 'Status: 403 Forbidden\r\nContent-Type: text/plain\r\n\r\n'
+  exit 0
+  ;;
+esac
 FAILS=/tmp/guest-dev-fails
 [ "$QUERY_STRING" = reset ] && rm -f "$FAILS"
 T=0
@@ -90,11 +96,8 @@ for x in $QUERY_STRING; do
   case "$x" in
     time=now | time=day | time=sunset | time=night) TIME=${x#time=} ;;
     holiday=now | holiday=none | holiday=christmas | holiday=newyear) HOLIDAY=${x#holiday=} ;;
-    state=enter | state=short | state=wrong | state=blocked | state=connected | state=elsewhere)
-      STATE=${x#state=}
-      SCREEN=$STATE
-      ;;
-    state=banned | state=taken | state=expired)
+    state=enter | state=short | state=wrong | state=blocked | state=connected | \
+      state=elsewhere | state=banned | state=taken | state=expired)
       STATE=${x#state=}
       SCREEN=$STATE
       ;;
